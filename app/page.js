@@ -50,7 +50,7 @@ const [balanceVisible, setBalanceVisible] = useState(true);
 
 return (
 <main className="nova-app">
-<aside className={"sidebar ${menuOpen ? "sidebar-open" : ""}"}>
+<aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
 <div className="brand">
 <div className="brand-mark"><Activity size={23} /></div>
 <div><strong>NOVA<span>TRADE</span></strong><small>PRO TERMINAL</small></div>
