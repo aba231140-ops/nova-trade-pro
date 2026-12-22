@@ -4,7 +4,15 @@ import "./globals.css";
 export const metadata = {
   title: "NOVA TRADE PRO | Next Generation Trading",
   description:
-    "Trade smarter with NOVA TRADE PRO. Your next-generation multi-asset trading platform.",
+    "NOVA TRADE PRO — Une nouvelle génération de plateforme multi-marchés, d'analyse et de trading.",
+  applicationName: "NOVA TRADE PRO",
+  themeColor: "#070914",
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#070914",
 };
 
 export default function RootLayout({ children }) {
