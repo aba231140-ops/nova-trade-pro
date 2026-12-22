@@ -1,1 +1,480 @@
 
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowUpRight,
+  Bell,
+  ChartNoAxesCombined,
+  ChevronDown,
+  Eye,
+  Globe2,
+  LayoutDashboard,
+  Menu,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+  X,
+} from "lucide-react";
+
+import { observeAuth, logoutUser } from "@/lib/auth";
+
+const markets = [
+  { name: "Bitcoin", symbol: "BTC/USDT", price: "97,842.50", change: "+2.84%", up: true, color: "#F7931A", icon: "₿" },
+  { name: "Ethereum", symbol: "ETH/USDT", price: "3,482.16", change: "+1.62%", up: true, color: "#8295F7", icon: "Ξ" },
+  { name: "Solana", symbol: "SOL/USDT", price: "186.42", change: "-0.73%", up: false, color: "#9B8CFF", icon: "◎" },
+  { name: "BNB", symbol: "BNB/USDT", price: "712.80", change: "+0.95%", up: true, color: "#F3BA2F", icon: "◆" },
+];
+
+const activities = [
+  { name: "BTC / USDT", type: "Position démo", amount: "+$245.80", date: "Aujourd'hui · 14:32", positive: true },
+  { name: "ETH / USDT", type: "Position démo", amount: "-$42.15", date: "Aujourd'hui · 11:08", positive: false },
+  { name: "SOL / USDT", type: "Position démo", amount: "+$128.40", date: "Hier · 18:45", positive: true },
+];
+
+function SectionTitle({ children, action }) {
+  return (
+    <div className="section-title">
+      <h2>{children}</h2>
+      {action && (
+        <button className="text-action">
+          {action} <span>↗</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [balanceVisible, setBalanceVisible] = useState(true);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = observeAuth((currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  async function handleLogout() {
+    if (logoutLoading) return;
+
+    setLogoutLoading(true);
+
+    try {
+      await logoutUser();
+    } catch (error) {
+      console.error("Erreur de déconnexion :", error);
+      alert("La déconnexion a échoué. Veuillez réessayer.");
+    } finally {
+      setLogoutLoading(false);
+    }
+  }
+
+  const displayName = user
+    ? user.displayName || user.email || "Utilisateur NOVA"
+    : "Visiteur";
+
+  return (
+    <main className="nova-app">
+      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark">
+            <Activity size={23} />
+          </div>
+          <div>
+            <strong>NOVA<span>TRADE</span></strong>
+            <small>PRO TERMINAL</small>
+          </div>
+          <button
+            className="mobile-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Fermer le menu"
+          >
+            <X />
+          </button>
+        </div>
+
+        <div className="workspace-label">WORKSPACE</div>
+
+        <nav className="navigation">
+          <a className="nav-link active" href="#">
+            <LayoutDashboard size={19} /> Tableau de bord
+          </a>
+          <a className="nav-link" href="#markets">
+            <ChartNoAxesCombined size={19} /> Marchés
+          </a>
+          <a className="nav-link" href="#portfolio">
+            <Wallet size={19} /> Portefeuille
+          </a>
+          <a className="nav-link" href="#activity">
+            <Activity size={19} /> Activité
+          </a>
+        </nav>
+
+        <div className="workspace-label tools-label">PLATEFORME</div>
+
+        <nav className="navigation">
+          <a className="nav-link" href="#markets">
+            <Globe2 size={19} /> Multi-marchés
+          </a>
+          <a className="nav-link" href="#ai">
+            <Sparkles size={19} /> NOVA Intelligence
+            <span className="new-tag">AI</span>
+          </a>
+          <a className="nav-link" href="#security">
+            <ShieldCheck size={19} /> Sécurité
+          </a>
+          <a className="nav-link" href="#settings">
+            <Settings size={19} /> Paramètres
+          </a>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="upgrade-card">
+            <div className="upgrade-icon">
+              <Sparkles size={18} />
+            </div>
+            <strong>Explorez NOVA PRO</strong>
+            <p>Découvrez les outils avancés de trading.</p>
+            <button onClick={() => alert("Les fonctionnalités avancées seront bientôt disponibles.")}>
+              Découvrir <span>→</span>
+            </button>
+          </div>
+
+          <div className="profile-mini">
+            <div className="avatar">
+              {user ? (displayName.charAt(0).toUpperCase()) : "N"}
+            </div>
+            <div>
+              <strong>{authLoading ? "Chargement..." : displayName}</strong>
+              <small>
+                {authLoading
+                  ? "Vérification du compte"
+                  : user
+                    ? "Compte connecté"
+                    : "Mode démonstration"}
+              </small>
+            </div>
+            <ChevronDown size={16} />
+          </div>
+        </div>
+      </aside>
+
+      {menuOpen && (
+        <button
+          className="mobile-overlay"
+          onClick={() => setMenuOpen(false)}
+          aria-label="Fermer le menu"
+        />
+      )}
+
+      <section className="main-content">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              className="menu-toggle"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Ouvrir le menu"
+            >
+              <Menu />
+            </button>
+            <div className="breadcrumb">
+              Workspace <span>/</span> <strong>Vue générale</strong>
+            </div>
+          </div>
+
+          <div className="topbar-actions">
+            <div className="market-status">
+              <span /> Marchés en observation
+            </div>
+
+            <button className="icon-button" aria-label="Rechercher">
+              <Search size={19} />
+            </button>
+
+            <button className="icon-button notification-button" aria-label="Notifications">
+              <Bell size={19} />
+              <i />
+            </button>
+
+            {!authLoading && (
+              user ? (
+                <>
+                  <span className="user-name">{displayName}</span>
+                  <button
+                    className="icon-button"
+                    onClick={handleLogout}
+                    disabled={logoutLoading}
+                  >
+                    {logoutLoading ? "Déconnexion..." : "Déconnexion"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link className="icon-button" href="/connexion">
+                    Connexion
+                  </Link>
+                  <Link className="icon-button" href="/connexion">
+                    Créer un compte
+                  </Link>
+                </>
+              )
+            )}
+
+            <div className="top-avatar">
+              {user ? displayName.charAt(0).toUpperCase() : "N"}
+            </div>
+          </div>
+        </header>
+
+        <div className="dashboard">
+          <div className="welcome-row">
+            <div>
+              <div className="eyebrow">
+                <span className="eyebrow-line" />
+                NEXT GENERATION FINANCE
+              </div>
+              <h1>
+                Votre univers <span className="gradient-text">financier.</span>
+              </h1>
+              <p>
+                Analysez les marchés. Explorez les opportunités. Gardez le contrôle.
+              </p>
+            </div>
+
+            <div className="demo-indicator">
+              <span /> ENVIRONNEMENT DÉMO
+            </div>
+          </div>
+
+          <div className="hero-grid" id="portfolio">
+            <div className="balance-card">
+              <div className="balance-glow" />
+
+              <div className="card-topline">
+                <span><Wallet size={16} /> CAPITAL VIRTUEL</span>
+                <span className="demo-pill">PAPER TRADING</span>
+              </div>
+
+              <div className="balance-label">
+                Solde total estimé
+                <button
+                  onClick={() => setBalanceVisible((visible) => !visible)}
+                  aria-label="Afficher ou masquer le solde"
+                >
+                  <Eye size={17} />
+                </button>
+              </div>
+
+              <div className="balance-amount">
+                {balanceVisible ? "$25,000.00" : "••••••••"} <span>USD</span>
+              </div>
+
+              <div className="balance-change">
+                <ArrowUpRight size={16} /> +$374.25
+                <span>(+1.52%) aujourd'hui</span>
+              </div>
+
+              <div className="balance-footer">
+                <div>
+                  <small>Capital initial</small>
+                  <strong>$25,000.00</strong>
+                </div>
+                <div>
+                  <small>Positions ouvertes</small>
+                  <strong>03</strong>
+                </div>
+                <div>
+                  <small>Risque</small>
+                  <strong className="risk-low">Modéré</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="performance-card">
+              <div className="card-topline">
+                <span>PERFORMANCE</span>
+                <span className="live-dot">● DÉMO</span>
+              </div>
+
+              <div className="performance-value">
+                +1.52% <ArrowUpRight size={20} />
+              </div>
+
+              <p>Performance simulée du portefeuille</p>
+
+              <div className="chart-visual">
+                <div className="chart-grid">
+                  <i /><i /><i /><i />
+                </div>
+
+                <svg
+                  viewBox="0 0 500 125"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Courbe illustrative de performance"
+                >
+                  <defs>
+                    <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity=".35" />
+                      <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  <path
+                    d="M0 100 C25 95 30 72 55 82 S95 98 120 68 S160 78 185 57 S225 75 250 46 S290 60 315 38 S350 53 375 28 S415 42 440 20 S470 32 500 7 L500 125 L0 125 Z"
+                    fill="url(#chartFill)"
+                  />
+
+                  <path
+                    d="M0 100 C25 95 30 72 55 82 S95 98 120 68 S160 78 185 57 S225 75 250 46 S290 60 315 38 S350 53 375 28 S415 42 440 20 S470 32 500 7"
+                    fill="none"
+                    stroke="#A78BFA"
+                    strokeWidth="3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+
+                  <circle cx="500" cy="7" r="4" fill="#38BDF8" />
+                </svg>
+              </div>
+
+              <div className="chart-labels">
+                <span>00:00</span>
+                <span>06:00</span>
+                <span>12:00</span>
+                <span>18:00</span>
+                <span>Maintenant</span>
+              </div>
+            </div>
+          </div>
+
+          <section className="markets-section" id="markets">
+            <SectionTitle action="Tous les marchés">
+              Marchés surveillés
+            </SectionTitle>
+
+            <div className="market-grid">
+              {markets.map((market) => (
+                <article className="market-card" key={market.symbol}>
+                  <div className="market-card-top">
+                    <div
+                      className="coin-icon"
+                      style={{
+                        color: market.color,
+                        borderColor: `${market.color}35`,
+                      }}
+                    >
+                      {market.icon}
+                    </div>
+
+                    <span className={market.up ? "change positive" : "change negative"}>
+                      {market.change}
+                    </span>
+                  </div>
+
+                  <strong>{market.name}</strong>
+                  <small>{market.symbol}</small>
+                  <div className="market-price">${market.price}</div>
+
+                  <div className={`mini-spark ${market.up ? "spark-up" : "spark-down"}`}>
+                    <svg viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true">
+                      <path
+                        d={market.up
+                          ? "M0 25 L15 21 L28 24 L43 12 L58 18 L72 9 L87 14 L101 5 L115 9 L130 2"
+                          : "M0 5 L15 9 L28 6 L43 18 L58 12 L72 22 L87 15 L101 25 L115 21 L130 29"}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <p className="data-note">
+              Données de démonstration — les cours ne sont pas des cotations en temps réel.
+            </p>
+          </section>
+
+          <div className="lower-grid">
+            <section className="activity-section" id="activity">
+              <SectionTitle action="Voir tout">Activité récente</SectionTitle>
+
+              <div className="activity-card">
+                {activities.map((item, index) => (
+                  <div className="activity-row" key={`${item.name}-${index}`}>
+                    <div className={`activity-icon ${item.positive ? "activity-positive" : "activity-negative"}`}>
+                      {item.positive
+                        ? <ArrowUpRight size={18} />
+                        : <ArrowDownRight size={18} />}
+                    </div>
+
+                    <div className="activity-info">
+                      <strong>{item.name}</strong>
+                      <small>{item.type} · {item.date}</small>
+                    </div>
+
+                    <strong className={item.positive ? "positive" : "negative"}>
+                      {item.amount}
+                    </strong>
+                  </div>
+                ))}
+
+                <div className="activity-footnote">
+                  Historique fictif pour la démonstration.
+                </div>
+              </div>
+            </section>
+
+            <section className="ai-section" id="ai">
+              <div className="ai-card">
+                <div className="ai-orb">
+                  <Sparkles size={25} />
+                </div>
+
+                <div className="ai-label">NOVA INTELLIGENCE</div>
+
+                <h2>
+                  Le marché évolue.<br />
+                  <span>Restez éclairé.</span>
+                </h2>
+
+                <p>
+                  Un espace d'analyse intelligent pour explorer les tendances
+                  et mieux comprendre les marchés.
+                </p>
+
+                <button onClick={() => alert("NOVA Intelligence sera activé dans une prochaine étape.")}>
+                  Explorer l'assistant <span>→</span>
+                </button>
+
+                <div className="ai-decoration">N</div>
+              </div>
+            </section>
+          </div>
+
+          <footer className="footer">
+            <span>© 2026 NOVA TRADE PRO</span>
+            <span>
+              <ShieldCheck size={14} /> Mode démonstration · Aucun fonds réel
+            </span>
+            <span>Conçu pour la nouvelle génération.</span>
+          </footer>
+        </div>
+      </section>
+    </main>
+  );
+}
+
