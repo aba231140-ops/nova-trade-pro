@@ -89,6 +89,24 @@ const [nameMessage, setNameMessage] = useState("");
       setLogoutLoading(false);
     }
   }
+  async function handleNameUpdate(event) {
+  event.preventDefault();
+
+  if (nameSaving) return;
+
+  setNameSaving(true);
+  setNameMessage("");
+
+  try {
+    const updatedUser = await updateUserName(profileName);
+    setUser(updatedUser);
+    setNameMessage("Votre nom a été mis à jour.");
+  } catch (error) {
+    setNameMessage(error.message || "Impossible de modifier le nom.");
+  } finally {
+    setNameSaving(false);
+  }
+  }
 
   const displayName = user
     ? user.displayName || user.email || "Utilisateur NOVA"
