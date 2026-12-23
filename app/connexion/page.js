@@ -105,6 +105,7 @@ const [resetMessage, setResetMessage] = useState("");
             ? "Connectez-vous à votre espace de trading."
             : "Créez votre compte pour découvrir NOVA TRADE PRO."}
         </p>
+    {!resetMode && (
 
         <div className="auth-tabs">
           <button
