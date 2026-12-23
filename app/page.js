@@ -211,30 +211,7 @@ export default function Home() {
               <Bell size={19} />
               <i />
             </button>
-
-            {!authLoading && (
-              user ? (
-                <>
-                  <span className="user-name">{displayName}</span>
-                  <button
-                    className="icon-button"
-                    onClick={handleLogout}
-                    disabled={logoutLoading}
-                  >
-                    {logoutLoading ? "Déconnexion..." : "Déconnexion"}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link className="icon-button" href="/connexion">
-                    Connexion
-                  </Link>
-                  <Link className="icon-button" href="/connexion">
-                    Créer un compte
-                  </Link>
-                </>
-              )
-            )}
+                
 
             <div className="top-avatar">
               {user ? displayName.charAt(0).toUpperCase() : "N"}
