@@ -69,6 +69,7 @@ const [nameMessage, setNameMessage] = useState("");
 const [emailPassword, setEmailPassword] = useState("");
 const [emailSaving, setEmailSaving] = useState(false);
 const [emailMessage, setEmailMessage] = useState("");
+  const [nameMessageType, setNameMessageType] = useState("");
 
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
