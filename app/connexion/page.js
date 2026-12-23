@@ -200,6 +200,48 @@ const [resetMessage, setResetMessage] = useState("");
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
+              {resetMode && (
+  <form onSubmit={handlePasswordReset}>
+    <label className="auth-field">
+      <span>Adresse e-mail de récupération</span>
+      <div className="auth-input-wrap">
+        <Mail size={18} />
+        <input
+          type="email"
+          value={resetEmail}
+          onChange={(e) => setResetEmail(e.target.value)}
+          placeholder="nom@exemple.com"
+          required
+        />
+      </div>
+    </label>
+
+    {resetMessage && (
+      <div className="auth-error" role="status">
+        {resetMessage}
+      </div>
+    )}
+
+    <button
+      className="auth-submit"
+      type="submit"
+      disabled={resetLoading}
+    >
+      {resetLoading ? "Envoi en cours..." : "Envoyer le lien de réinitialisation"}
+    </button>
+
+    <button
+      type="button"
+      className="forgot-password-link"
+      onClick={() => {
+        setResetMode(false);
+        setResetMessage("");
+      }}
+    >
+      Retour à la connexion
+    </button>
+  </form>
+)}
 
         <div className="auth-security">
           <LockKeyhole size={14} />
