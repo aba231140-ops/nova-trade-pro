@@ -508,8 +508,6 @@ export default function Home() {
         year: "numeric",
       }
     )}
-  </p>
-)}
                     </p>
                   )}
                     </p>
