@@ -139,6 +139,9 @@ export default function Home() {
           <a className="nav-link" href="#settings">
             <Settings size={19} /> Paramètres
           </a>
+                        <a className="nav-link" href="#profile">
+            <UserRound size={19} /> Profil
+          </a>
         </nav>
 
         <div className="sidebar-bottom">
