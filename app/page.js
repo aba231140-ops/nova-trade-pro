@@ -494,6 +494,19 @@ export default function Home() {
                           year: "numeric",
                         }
                       )}
+                                                         {user?.metadata?.lastSignInTime && (
+                    <p className="profile-created">
+                      Dernière connexion :{" "}
+                      {new Date(user.metadata.lastSignInTime).toLocaleDateString(
+                        "fr-FR",
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        }
+                      )}
+                    </p>
+                  )}
                     </p>
                   )}
                 </div>
