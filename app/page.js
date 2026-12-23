@@ -603,8 +603,10 @@ const [emailMessage, setEmailMessage] = useState("");
     </div>
 
     {nameMessage && (
-      <p className="profile-name-message">{nameMessage}</p>
-    )}
+  <p className={`profile-name-message ${nameMessageType}`}>
+    {nameMessage}
+  </p>
+)}
   </form>
 )}
   {user && (
