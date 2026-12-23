@@ -61,6 +61,9 @@ export default function Home() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
+  const [profileName, setProfileName] = useState("");
+const [nameSaving, setNameSaving] = useState(false);
+const [nameMessage, setNameMessage] = useState("");
 
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
