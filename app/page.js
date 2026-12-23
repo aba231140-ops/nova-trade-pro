@@ -27,6 +27,7 @@ import {
   observeAuth,
   logoutUser,
   updateUserName,
+  updateUserEmail,
 } from "@/lib/auth";
 
 const markets = [
