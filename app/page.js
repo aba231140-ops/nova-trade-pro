@@ -18,7 +18,6 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Wallet,
     Wallet,
   UserRound,
   X,
