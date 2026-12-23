@@ -307,14 +307,38 @@ a { color: inherit; text-decoration: none; }
 
 .balance-glow {
   position: absolute;
-  width: 260px;
-  height: 260px;
+  width: 220px;
+  height: 220px;
   right: -90px;
-  top: -150px;
+  top: -130px;
   border-radius: 50%;
-  background: #8b5cf62c;
-  filter: blur(60px);
+  background: #8b5cf618;
+  filter: blur(35px);
   pointer-events: none;
+  opacity: 1;
+  animation: none;
+  transform: translateZ(0);
+  will-change: auto;
+}
+
+.balance-card {
+  isolation: isolate;
+  contain: paint;
+}
+
+.balance-amount,
+.balance-amount span,
+.balance-change,
+.balance-footer {
+  position: relative;
+  z-index: 1;
+  animation: none !important;
+  transition: none !important;
+}
+
+.balance-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .card-topline {
