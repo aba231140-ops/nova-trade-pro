@@ -179,6 +179,19 @@ const [resetMessage, setResetMessage] = useState("");
               </button>
             </div>
           </label>
+{mode === "login" && (
+  <button
+    type="button"
+    className="forgot-password-link"
+    onClick={() => {
+      setResetEmail(email);
+      setResetMessage("");
+      setResetMode(true);
+    }}
+  >
+    Mot de passe oublié ?
+  </button>
+)}
 
           {error && <div className="auth-error" role="alert">{error}</div>}
 
