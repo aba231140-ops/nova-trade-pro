@@ -104,14 +104,15 @@ const [emailMessage, setEmailMessage] = useState("");
   setNameMessage("");
 
   try {
-    const updatedUser = await updateUserName(profileName);
-    setUser(updatedUser);
-    setNameMessage("Votre nom a été mis à jour.");
-  } catch (error) {
-    setNameMessage(error.message || "Impossible de modifier le nom.");
-  } finally {
-    setNameSaving(false);
-  }
+  const updatedUser = await updateUserName(profileName);
+  setUser(updatedUser);
+  setNameMessageType("success");
+  setNameMessage("Votre nom a été mis à jour.");
+} catch (error) {
+  setNameMessageType("error");
+  setNameMessage(error.message || "Impossible de modifier le nom.");
+} finally {
+  setNameSaving(false);
   }
   async function handleEmailUpdate(event) {
   event.preventDefault();
