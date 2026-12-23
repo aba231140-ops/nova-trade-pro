@@ -112,6 +112,35 @@ const [emailMessage, setEmailMessage] = useState("");
     setNameSaving(false);
   }
   }
+  async function handleEmailUpdate(event) {
+  event.preventDefault();
+
+  if (emailSaving) return;
+
+  setEmailSaving(true);
+  setEmailMessage("");
+
+  try {
+    await updateUserEmail(newEmail, emailPassword);
+
+    setEmailMessage(
+      "Un e-mail de vérification a été envoyé à votre nouvelle adresse."
+    );
+
+    setEmailPassword("");
+  } catch (error) {
+    setEmailMessage(
+      error.code === "auth/wrong-password" ||
+      error.code === "auth/invalid-credential"
+        ? "Mot de passe incorrect."
+        : error.code === "auth/email-already-in-use"
+          ? "Cette adresse e-mail est déjà utilisée."
+          : error.message || "Impossible de modifier l'adresse e-mail."
+    );
+  } finally {
+    setEmailSaving(false);
+  }
+  }
 
   const displayName = user
     ? user.displayName || user.email || "Utilisateur NOVA"
