@@ -3,7 +3,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { loginUser, registerUser } from "@/lib/auth";
+import {
+  loginUser,
+  registerUser,
+  resetUserPassword,
+} from "@/lib/auth";
 import { Activity, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 
 export default function ConnexionPage() {
