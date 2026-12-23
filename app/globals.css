@@ -1066,5 +1066,243 @@ a { color: inherit; text-decoration: none; }
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* ===== NOVA DEMO TRADING TERMINAL ===== */
+
+.trading-section {
+  margin-top: 38px;
+  padding: 25px;
+  border: 1px solid #8b5cf645;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #6336b82b, transparent 45%),
+    linear-gradient(145deg, #141a32ed, #0d1122ed);
+  box-shadow: 0 15px 45px #0004;
+}
+
+.trading-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.trading-eyebrow {
+  color: #a78bfa;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.trading-heading h2 {
+  margin: 8px 0;
+  font-size: 22px;
+}
+
+.trading-heading p,
+.trading-login-message p {
+  color: #929db6;
+  font-size: 11px;
+}
+
+.trading-demo-badge {
+  padding: 8px 12px;
+  border: 1px solid #10b98145;
+  border-radius: 20px;
+  color: #6ee7b7;
+  background: #10b98112;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.trading-account-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.trading-account-summary > div {
+  padding: 16px;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  background: #080d1c99;
+}
+
+.trading-account-summary small,
+.trading-account-summary strong {
+  display: block;
+}
+
+.trading-account-summary small {
+  color: #929db6;
+  font-size: 10px;
+}
+
+.trading-account-summary strong {
+  margin-top: 9px;
+  font-size: 20px;
+}
+
+.trading-form {
+  max-width: 520px;
+}
+
+.trading-side-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.trading-side-switch button {
+  padding: 13px;
+  border: 1px solid #ffffff18;
+  border-radius: 10px;
+  color: #aab4ca;
+  background: #080d1c;
+  font-weight: 700;
+}
+
+.trading-side-switch button.active.buy {
+  color: #6ee7b7;
+  border-color: #10b98170;
+  background: #10b98118;
+}
+
+.trading-side-switch button.active.sell {
+  color: #fda4af;
+  border-color: #fb718570;
+  background: #fb718518;
+}
+
+.trading-form label {
+  display: block;
+  margin: 14px 0 8px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.trading-form input,
+.trading-form select {
+  width: 100%;
+  min-height: 45px;
+  padding: 0 13px;
+  border: 1px solid #8b5cf645;
+  border-radius: 10px;
+  outline: none;
+  color: white;
+  background: #090d1d;
+  font-size: 12px;
+}
+
+.trading-estimate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 13px;
+  padding: 17px 0;
+  margin-top: 12px;
+  border-bottom: 1px solid #ffffff12;
+  color: #929db6;
+  font-size: 11px;
+}
+
+.trading-estimate strong {
+  color: white;
+}
+
+.trading-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 10px;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.trading-submit.buy {
+  background: linear-gradient(105deg, #059669, #10b981);
+}
+
+.trading-submit.sell {
+  background: linear-gradient(105deg, #e11d48, #f43f5e);
+}
+
+.trading-submit:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.trading-message {
+  margin-top: 13px;
+  font-size: 11px;
+}
+
+.trading-message.success {
+  color: #34d399;
+}
+
+.trading-message.error {
+  color: #fb7185;
+}
+
+.trading-positions,
+.trading-orders {
+  margin-top: 28px;
+}
+
+.trading-positions h3,
+.trading-orders h3 {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.trading-positions > p,
+.trading-orders > p {
+  color: #929db6;
+  font-size: 11px;
+}
+
+.trading-position-row,
+.trading-order-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #ffffff12;
+  font-size: 11px;
+}
+
+.trading-login-message a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #a78bfa;
+  font-size: 12px;
+}
+
+.trading-disclaimer {
+  margin-top: 22px;
+  color: #75819b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .trading-section {
+    padding: 18px;
+  }
+
+  .trading-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .trading-account-summary strong {
+    font-size: 16px;
+  }
+}
 
 
