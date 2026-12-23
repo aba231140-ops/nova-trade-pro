@@ -480,6 +480,167 @@ a { color: inherit; text-decoration: none; }
 .ai-card p { max-width: 280px; color: #929db6; font-size: 10px; line-height: 1.7; }
 .ai-card button { padding: 10px 13px; margin-top: 8px; color: white; background: linear-gradient(100deg,#7c3aed,#2563eb); border: 0; border-radius: 8px; font-size: 10px; font-weight: 700; }
 .ai-decoration { position: absolute; right: 18px; bottom: -65px; color: #ffffff08; font-size: 190px; font-weight: 900; pointer-events: none; }
+/* ===== NOVA TRADE PRO — PROFILE ===== */
+
+.profile-section {
+  margin-top: 38px;
+  scroll-margin-top: 30px;
+}
+
+.profile-card {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  border: 1px solid #8b5cf645;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #6336b82b, transparent 45%),
+    linear-gradient(145deg, #141a32ed, #0d1122ed);
+  box-shadow: 0 15px 45px #0004;
+}
+
+.profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.profile-heading-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: #d5c5ff;
+  border: 1px solid #a78bfa45;
+  border-radius: 14px;
+  background: #8b5cf622;
+  box-shadow: 0 0 24px #8b5cf622;
+}
+
+.profile-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.profile-heading p {
+  margin: 6px 0 0;
+  color: #929db6;
+  font-size: 11px;
+}
+
+.profile-details {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 25px 0;
+}
+
+.profile-avatar-large {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #a78bfa70;
+  border-radius: 18px;
+  color: white;
+  background: linear-gradient(135deg, #8b5cf6, #2563eb);
+  box-shadow: 0 0 25px #8b5cf633;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.profile-details strong {
+  display: block;
+  font-size: 14px;
+}
+
+.profile-details p {
+  margin: 6px 0;
+  color: #8993ae;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.profile-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid #10b98135;
+  border-radius: 20px;
+  color: #6ee7b7;
+  background: #10b98112;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff12;
+}
+
+.profile-login,
+.profile-register,
+.profile-logout {
+  min-width: 145px;
+  min-height: 43px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid #8b5cf655;
+  border-radius: 10px;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  transition: .2s;
+}
+
+.profile-login {
+  background: linear-gradient(105deg, #7c3aed, #4338ca);
+}
+
+.profile-register {
+  border-color: #38bdf655;
+  background: linear-gradient(105deg, #164e83, #2563eb);
+}
+
+.profile-logout {
+  border-color: #fb557755;
+  background: #fb557718;
+}
+
+.profile-login:hover,
+.profile-register:hover,
+.profile-logout:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px #0005;
+}
+
+.profile-logout:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .profile-card {
+    padding: 20px;
+  }
+
+  .profile-actions {
+    flex-direction: column;
+  }
+
+  .profile-login,
+  .profile-register,
+  .profile-logout {
+    width: 100%;
+  }
+}
 
 .footer {
   display: flex;
