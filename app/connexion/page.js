@@ -202,7 +202,8 @@ const [resetMessage, setResetMessage] = useState("");
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
-             )}
+  </>
+)}
               {resetMode && (
   <form onSubmit={handlePasswordReset}>
     <label className="auth-field">
