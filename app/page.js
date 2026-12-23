@@ -415,6 +415,7 @@ async function handleEmailUpdate(event) {
               </div>
             </div>
           </div>
+                      <TradingPanel user={user} />
 
           <section className="markets-section" id="markets">
             <SectionTitle action="Tous les marchés">
