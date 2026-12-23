@@ -30,6 +30,26 @@ export default function ConnexionPage() {
 const [resetEmail, setResetEmail] = useState("");
 const [resetLoading, setResetLoading] = useState(false);
 const [resetMessage, setResetMessage] = useState("");
+    async function handlePasswordReset(event) {
+    event.preventDefault();
+    setResetLoading(true);
+    setResetMessage("");
+
+    try {
+      await resetUserPassword(resetEmail);
+      setResetMessage(
+        "Un lien de réinitialisation a été envoyé à votre adresse e-mail."
+      );
+    } catch (err) {
+      setResetMessage(
+        err.code === "auth/invalid-email"
+          ? "Adresse e-mail invalide."
+          : "Impossible d'envoyer le lien. Vérifiez votre adresse e-mail."
+      );
+    } finally {
+      setResetLoading(false);
+    }
+    }
 
   async function handleSubmit(event) {
     event.preventDefault();
