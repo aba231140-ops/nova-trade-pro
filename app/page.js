@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   Sparkles,
   Wallet,
+    Wallet,
+  UserRound,
   X,
 } from "lucide-react";
 
