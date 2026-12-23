@@ -82,18 +82,24 @@ const [emailMessage, setEmailMessage] = useState("");
   }, []);
 
   async function handleLogout() {
-    if (logoutLoading) return;
+  if (logoutLoading) return;
 
-    setLogoutLoading(true);
+  const confirmed = window.confirm(
+    "Voulez-vous vraiment vous déconnecter de NOVA TRADE PRO ?"
+  );
 
-    try {
-      await logoutUser();
-    } catch (error) {
-      console.error("Erreur de déconnexion :", error);
-      alert("La déconnexion a échoué. Veuillez réessayer.");
-    } finally {
-      setLogoutLoading(false);
-    }
+  if (!confirmed) return;
+
+  setLogoutLoading(true);
+
+  try {
+    await logoutUser();
+  } catch (error) {
+    console.error("Erreur de déconnexion :", error);
+    alert("La déconnexion a échoué. Veuillez réessayer.");
+  } finally {
+    setLogoutLoading(false);
+  }
   }
   async function handleNameUpdate(event) {
   event.preventDefault();
