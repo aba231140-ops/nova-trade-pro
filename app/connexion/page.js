@@ -243,6 +243,7 @@ const [resetMessage, setResetMessage] = useState("");
     </button>
   </form>
 )}
+)}
 
         <div className="auth-security">
           <LockKeyhole size={14} />
