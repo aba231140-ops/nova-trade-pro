@@ -484,27 +484,32 @@ export default function Home() {
                         : "Visiteur"}
                   </span>
                                       {user?.metadata?.creationTime && (
-                    <p className="profile-created">
-                      Membre depuis le{" "}
-                      {new Date(user.metadata.creationTime).toLocaleDateString(
-                        "fr-FR",
-                        {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }
-                      )}
-                                                         {user?.metadata?.lastSignInTime && (
-                    <p className="profile-created">
-                      Dernière connexion :{" "}
-                      {new Date(user.metadata.lastSignInTime).toLocaleDateString(
-                        "fr-FR",
-                        {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }
-                      )}
+  <p className="profile-created">
+    Membre depuis le{" "}
+    {new Date(user.metadata.creationTime).toLocaleDateString(
+      "fr-FR",
+      {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }
+    )}
+  </p>
+)}
+
+{user?.metadata?.lastSignInTime && (
+  <p className="profile-created">
+    Dernière connexion :{" "}
+    {new Date(user.metadata.lastSignInTime).toLocaleDateString(
+      "fr-FR",
+      {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }
+    )}
+  </p>
+)}
                     </p>
                   )}
                     </p>
