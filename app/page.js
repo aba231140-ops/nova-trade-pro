@@ -538,6 +538,39 @@ const [nameMessage, setNameMessage] = useState("");
 )}
                 </div>
               </div>
+                  {user && (
+  <form className="profile-name-form" onSubmit={handleNameUpdate}>
+    <label htmlFor="profileName">Nom du profil</label>
+
+    <div className="profile-name-controls">
+      <input
+        id="profileName"
+        type="text"
+        value={profileName}
+        onChange={(event) => {
+          setProfileName(event.target.value);
+          setNameMessage("");
+        }}
+        placeholder="Votre nom"
+        minLength={2}
+        maxLength={40}
+        required
+      />
+
+      <button
+        type="submit"
+        className="profile-save-name"
+        disabled={nameSaving || profileName.trim().length < 2}
+      >
+        {nameSaving ? "Enregistrement..." : "Enregistrer"}
+      </button>
+    </div>
+
+    {nameMessage && (
+      <p className="profile-name-message">{nameMessage}</p>
+    )}
+  </form>
+)}
 
               <div className="profile-actions">
                 {!authLoading && (
