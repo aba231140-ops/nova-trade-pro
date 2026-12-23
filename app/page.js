@@ -605,6 +605,49 @@ const [emailMessage, setEmailMessage] = useState("");
     )}
   </form>
 )}
+  {user && (
+  <form className="profile-email-form" onSubmit={handleEmailUpdate}>
+    <h3>Modifier mon adresse e-mail</h3>
+
+    <label htmlFor="newEmail">Nouvelle adresse e-mail</label>
+    <input
+      id="newEmail"
+      type="email"
+      value={newEmail}
+      onChange={(event) => {
+        setNewEmail(event.target.value);
+        setEmailMessage("");
+      }}
+      placeholder="nouvelle@email.com"
+      required
+    />
+
+    <label htmlFor="emailPassword">Mot de passe actuel</label>
+    <input
+      id="emailPassword"
+      type="password"
+      value={emailPassword}
+      onChange={(event) => {
+        setEmailPassword(event.target.value);
+        setEmailMessage("");
+      }}
+      placeholder="Votre mot de passe"
+      required
+    />
+
+    <button
+      type="submit"
+      className="profile-save-name"
+      disabled={emailSaving || !newEmail.trim() || !emailPassword}
+    >
+      {emailSaving ? "Vérification..." : "Vérifier la nouvelle adresse"}
+    </button>
+
+    {emailMessage && (
+      <p className="profile-name-message">{emailMessage}</p>
+    )}
+  </form>
+)}
 
               <div className="profile-actions">
                 {!authLoading && (
