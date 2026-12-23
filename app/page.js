@@ -213,9 +213,14 @@ export default function Home() {
             </button>
                 
 
-            <div className="top-avatar">
-              {user ? displayName.charAt(0).toUpperCase() : "N"}
-            </div>
+            <a
+  className="top-avatar"
+  href="#profile"
+  aria-label="Ouvrir mon profil"
+  title="Mon profil"
+>
+  {user ? displayName.charAt(0).toUpperCase() : "N"}
+</a>
           </div>
         </header>
 
