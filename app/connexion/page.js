@@ -201,6 +201,7 @@ const [resetMessage, setResetMessage] = useState("");
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
+             )}
               {resetMode && (
   <form onSubmit={handlePasswordReset}>
     <label className="auth-field">
@@ -242,7 +243,6 @@ const [resetMessage, setResetMessage] = useState("");
       Retour à la connexion
     </button>
   </form>
-)}
 )}
 
         <div className="auth-security">
