@@ -584,9 +584,10 @@ const [emailMessage, setEmailMessage] = useState("");
         type="text"
         value={profileName}
         onChange={(event) => {
-          setProfileName(event.target.value);
-          setNameMessage("");
-        }}
+  setProfileName(event.target.value);
+  setNameMessage("");
+  setNameMessageType("");
+}}
         placeholder="Votre nom"
         minLength={2}
         maxLength={40}
