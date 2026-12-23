@@ -483,6 +483,19 @@ export default function Home() {
                         ? "Compte connecté"
                         : "Visiteur"}
                   </span>
+                                      {user?.metadata?.creationTime && (
+                    <p className="profile-created">
+                      Membre depuis le{" "}
+                      {new Date(user.metadata.creationTime).toLocaleDateString(
+                        "fr-FR",
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        }
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
 
