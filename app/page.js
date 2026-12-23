@@ -496,9 +496,9 @@ export default function Home() {
                       <Link className="profile-login" href="/connexion">
                         Connexion
                       </Link>
-                      <Link className="profile-register" href="/connexion">
-                        Inscription
-                      </Link>
+                      <Link className="profile-register" href="/connexion?mode=register">
+  Inscription
+</Link>
                     </>
                   )
                 )}
