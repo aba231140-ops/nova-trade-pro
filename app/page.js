@@ -68,6 +68,7 @@ const [nameMessage, setNameMessage] = useState("");
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
       setUser(currentUser);
+      setProfileName(currentUser?.displayName || "");
       setAuthLoading(false);
     });
 
