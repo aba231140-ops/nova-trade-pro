@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginUser, registerUser } from "@/lib/auth";
 import { Activity, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
@@ -9,6 +9,13 @@ import { Activity, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 
 export default function ConnexionPage() {
   const router = useRouter();
   const [mode, setMode] = useState("login");
+    useEffect(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+
+    if (requestedMode === "register") {
+      setMode("register");
+    }
+  }, []);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
