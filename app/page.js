@@ -113,8 +113,10 @@ const [emailMessage, setEmailMessage] = useState("");
   setNameMessage(error.message || "Impossible de modifier le nom.");
 } finally {
   setNameSaving(false);
-  }
-  async function handleEmailUpdate(event) {
+}
+}
+
+async function handleEmailUpdate(event) {
   event.preventDefault();
 
   if (emailSaving) return;
