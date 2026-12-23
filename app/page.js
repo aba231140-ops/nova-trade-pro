@@ -468,6 +468,66 @@ export default function Home() {
               </div>
             </section>
           </div>
+                              <section className="profile-section" id="profile">
+            <div className="profile-card">
+              <div className="profile-heading">
+                <div className="profile-heading-icon">
+                  <UserRound size={24} />
+                </div>
+                <div>
+                  <h2>Mon profil</h2>
+                  <p>Gérez votre accès à NOVA TRADE PRO.</p>
+                </div>
+              </div>
+
+              <div className="profile-details">
+                <div className="profile-avatar-large">
+                  {user ? displayName.charAt(0).toUpperCase() : "N"}
+                </div>
+
+                <div>
+                  <strong>{authLoading ? "Chargement..." : displayName}</strong>
+                  <p>
+                    {authLoading
+                      ? "Vérification du compte..."
+                      : user
+                        ? user.email
+                        : "Vous utilisez actuellement le mode démonstration."}
+                  </p>
+                  <span className="profile-status">
+                    {authLoading
+                      ? "Vérification en cours"
+                      : user
+                        ? "Compte connecté"
+                        : "Visiteur"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="profile-actions">
+                {!authLoading && (
+                  user ? (
+                    <button
+                      className="profile-logout"
+                      onClick={handleLogout}
+                      disabled={logoutLoading}
+                    >
+                      {logoutLoading ? "Déconnexion..." : "Déconnexion"}
+                    </button>
+                  ) : (
+                    <>
+                      <Link className="profile-login" href="/connexion">
+                        Connexion
+                      </Link>
+                      <Link className="profile-register" href="/connexion">
+                        Inscription
+                      </Link>
+                    </>
+                  )
+                )}
+              </div>
+            </div>
+          </section>
 
           <footer className="footer">
             <span>© 2026 NOVA TRADE PRO</span>
