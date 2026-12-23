@@ -510,8 +510,6 @@ export default function Home() {
     )}
                     </p>
                   )}
-                    </p>
-                  )}
                 </div>
               </div>
 
