@@ -402,34 +402,6 @@ async function handleEmailUpdate(event) {
           </section>
 
           <div className="lower-grid">
-            <section className="activity-section" id="activity">
-              <SectionTitle action="Voir tout">Activité récente</SectionTitle>
-
-              <div className="activity-card">
-                {activities.map((item, index) => (
-                  <div className="activity-row" key={`${item.name}-${index}`}>
-                    <div className={`activity-icon ${item.positive ? "activity-positive" : "activity-negative"}`}>
-                      {item.positive
-                        ? <ArrowUpRight size={18} />
-                        : <ArrowDownRight size={18} />}
-                    </div>
-
-                    <div className="activity-info">
-                      <strong>{item.name}</strong>
-                      <small>{item.type} · {item.date}</small>
-                    </div>
-
-                    <strong className={item.positive ? "positive" : "negative"}>
-                      {item.amount}
-                    </strong>
-                  </div>
-                ))}
-
-                <div className="activity-footnote">
-                  Historique fictif pour la démonstration.
-                </div>
-              </div>
-            </section>
 
             <section className="ai-section" id="ai">
               <div className="ai-card">
