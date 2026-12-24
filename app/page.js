@@ -341,14 +341,6 @@ async function handleEmailUpdate(event) {
             </div>
           </div>
 
-          <div className="hero-grid" id="portfolio">
-            <div className="balance-card">
-              <div className="balance-glow" />
-
-              <div className="card-topline">
-                <span><Wallet size={16} /> CAPITAL VIRTUEL</span>
-                <span className="demo-pill">PAPER TRADING</span>
-              </div>
 
               <div className="balance-label">
                 Solde total estimé
