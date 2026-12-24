@@ -215,7 +215,7 @@ async function handleEmailUpdate(event) {
           <a className="nav-link" href="#trading">
             <Wallet size={19} /> Portefeuille
           </a>
-          <a className="nav-link" href="#activity">
+          <a className="nav-link" href="#trading">
             <Activity size={19} /> Activité
           </a>
         </nav>
