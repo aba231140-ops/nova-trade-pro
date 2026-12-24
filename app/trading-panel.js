@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   getDemoTradingState,
   placeDemoOrder,
+  subscribeToDemoTradingState,
 } from "@/lib/trading";
 
 export default function TradingPanel({ user }) {
