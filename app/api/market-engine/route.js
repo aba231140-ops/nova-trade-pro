@@ -220,7 +220,7 @@ export async function POST(request) {
     const prices = validatePrices(body?.prices);
 const sources = validateSources(body?.sources);
 
-    if (!prices) {
+    if (!prices || !sources) {
       return Response.json(
         { success: false, message: "Données de marché invalides." },
         { status: 400 }
