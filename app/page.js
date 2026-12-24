@@ -453,42 +453,44 @@ async function handleEmailUpdate(event) {
             </SectionTitle>
 
             <div className="market-grid">
-              {markets.map((market) => (
-                <article className="market-card" key={market.symbol}>
-                  <div className="market-card-top">
-                    <div
-                      className="coin-icon"
-                      style={{
-                        color: market.color,
-                        borderColor: `${market.color}35`,
-                      }}
-                    >
-                      {market.icon}
-                    </div>
+              {markets.map((market) => {
+  const price = marketPrices[market.asset];
 
-                    <span className={market.up ? "change positive" : "change negative"}>
-                      {market.change}
-                    </span>
-                  </div>
+  return (
+    <article className="market-card" key={market.symbol}>
+      <div className="market-card-top">
+        <div
+          className="coin-icon"
+          style={{
+            color: market.color,
+            borderColor: `${market.color}35`,
+          }}
+        >
+          {market.icon}
+        </div>
 
-                  <strong>{market.name}</strong>
-                  <small>{market.symbol}</small>
-                  <div className="market-price">${market.price}</div>
+        <span className={`change ${marketFresh ? "positive" : "negative"}`}>
+          {marketFresh ? "● LIVE" : "INDISPONIBLE"}
+        </span>
+      </div>
 
-                  <div className={`mini-spark ${market.up ? "spark-up" : "spark-down"}`}>
-                    <svg viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true">
-                      <path
-                        d={market.up
-                          ? "M0 25 L15 21 L28 24 L43 12 L58 18 L72 9 L87 14 L101 5 L115 9 L130 2"
-                          : "M0 5 L15 9 L28 6 L43 18 L58 12 L72 22 L87 15 L101 25 L115 21 L130 29"}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      />
-                    </svg>
-                  </div>
-                </article>
-              ))}
+      <strong>{market.name}</strong>
+      <small>{market.symbol}</small>
+
+      <div className="market-price">
+        {price > 0 ? `$${formatMarketPrice(price)}` : "--"}
+      </div>
+
+      <small>
+        {marketSources[market.asset] === "okx-public-spot"
+          ? "Source : OKX Public Spot"
+          : marketSources[market.asset] === "binance-public-spot"
+            ? "Source : Binance Public Spot"
+            : "Flux de marché public"}
+      </small>
+    </article>
+  );
+})}
             </div>
 
             <p className="data-note">
