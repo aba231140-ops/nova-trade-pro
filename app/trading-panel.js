@@ -81,29 +81,6 @@ const [marketSource, setMarketSource] = useState(null);
     },
   });
 
-  async function initializeTrading() {
-    try {
-      const data = await getDemoTradingState();
-
-      if (!active) return;
-
-      setPrices(data.prices || {});
-    } catch (error) {
-      if (!active) return;
-
-      setMessage(error.message);
-      setMessageType("error");
-      setLoading(false);
-    }
-  }
-
-  initializeTrading();
-
-  return () => {
-    active = false;
-    unsubscribe();
-  };
-}, [user?.uid]);
 
   async function handleOrder(event) {
     event.preventDefault();
