@@ -4,9 +4,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  getDemoTradingState,
   placeDemoOrder,
   subscribeToDemoTradingState,
+  subscribeToMarketPrices,
 } from "@/lib/trading";
 
 export default function TradingPanel({ user }) {
