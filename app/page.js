@@ -61,7 +61,6 @@ function SectionTitle({ children, action }) {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [balanceVisible, setBalanceVisible] = useState(true);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
