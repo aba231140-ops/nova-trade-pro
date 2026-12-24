@@ -80,6 +80,11 @@ const [marketSource, setMarketSource] = useState(null);
       setLoading(false);
     },
   });
+      return () => {
+    active = false;
+    unsubscribe();
+  };
+}, [user?.uid]);
 
 
   async function handleOrder(event) {
