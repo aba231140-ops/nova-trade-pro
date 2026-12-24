@@ -494,8 +494,14 @@ async function handleEmailUpdate(event) {
             </div>
 
             <p className="data-note">
-              Données de démonstration — les cours ne sont pas des cotations en temps réel.
-            </p>
+  {marketFresh
+    ? `Flux public actif · Dernière mise à jour : ${
+        marketUpdatedAt
+          ? marketUpdatedAt.toLocaleTimeString("fr-FR")
+          : "Synchronisation..."
+      }`
+    : "Flux de marché indisponible ou données trop anciennes. Les cours ne sont pas considérés comme actuels."}
+</p>
           </section>
 
           <div className="lower-grid">
