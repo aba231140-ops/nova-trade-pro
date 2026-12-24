@@ -251,6 +251,36 @@ onError(error) {
           <p>
             Exécutez et gérez vos ordres dans un environnement de simulation.
           </p>
+    
+<span
+  className="trading-demo-badge"
+  style={{
+    display: "inline-block",
+    marginTop: "10px",
+    borderColor: marketFresh
+      ? "#10b98145"
+      : marketUpdatedAt
+        ? "#f59e0b55"
+        : "#64748b55",
+    color: marketFresh
+      ? "#6ee7b7"
+      : marketUpdatedAt
+        ? "#fbbf24"
+        : "#94a3b8",
+    background: marketFresh
+      ? "#10b98112"
+      : marketUpdatedAt
+        ? "#f59e0b12"
+        : "#64748b12",
+  }}
+>
+  {marketFresh
+    ? "MARCHÉ SYNCHRONISÉ"
+    : marketUpdatedAt
+      ? "FLUX MOMENTANÉMENT INDISPONIBLE"
+      : "CONNEXION AU MARCHÉ"}
+</span>
+
         </div>
         <span className="trading-demo-badge">PAPER TRADING</span>
       </div>
