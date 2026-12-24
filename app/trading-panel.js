@@ -348,15 +348,8 @@ export default function TradingPanel({ user }) {
 
           <div className="trading-orders">
             <div className="trading-heading">
-              <h3>Ordres en attente</h3>
-              <button
-                type="button"
-                onClick={loadAccount}
-                disabled={loading}
-              >
-                {loading ? "Actualisation..." : "Actualiser"}
-              </button>
-            </div>
+  <h3>Ordres en attente</h3>
+</div>
 
             {pendingOrders.length === 0 ? (
               <p>Aucun ordre en attente.</p>
