@@ -84,13 +84,22 @@ const [marketSource, setMarketSource] = useState(null);
       setOrders(data);
     },
 
-    onError(error) {
-      if (!active) return;
+    
+onError(error) {
+  if (!active) return;
 
-      setMessage(error.message || "Erreur de synchronisation.");
-      setMessageType("error");
-      setLoading(false);
-    },
+  console.error(
+    "Erreur de synchronisation du compte Paper Trading :",
+    error
+  );
+
+  setMessage(
+    "Synchronisation momentanément indisponible. Vos données restent protégées."
+  );
+  setMessageType("error");
+  setLoading(false);
+},
+    
   });
 
   return () => {
