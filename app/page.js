@@ -92,6 +92,22 @@ const [marketSources, setMarketSources] = useState({});
       setProfileName(currentUser?.displayName || "");
       setAuthLoading(false);
     });
+    useEffect(() => {
+  const unsubscribe = subscribeToMarketPrices({
+    onPrices: (market) => {
+      setMarketPrices(market.prices || {});
+      setMarketFresh(market.isFresh);
+      setMarketUpdatedAt(market.updatedAt);
+      setMarketSources(market.sources || {});
+    },
+    onError: (error) => {
+      console.error("Erreur du flux de marché :", error);
+      setMarketFresh(false);
+    },
+  });
+
+  return () => unsubscribe();
+}, []);
 
     return () => unsubscribe();
   }, []);
