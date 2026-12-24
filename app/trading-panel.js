@@ -18,6 +18,9 @@ export default function TradingPanel({ user }) {
 
   const [account, setAccount] = useState(null);
   const [prices, setPrices] = useState({});
+const [marketFresh, setMarketFresh] = useState(false);
+const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
+const [marketSource, setMarketSource] = useState(null);
   const [orders, setOrders] = useState([]);
 
   const [loading, setLoading] = useState(false);
