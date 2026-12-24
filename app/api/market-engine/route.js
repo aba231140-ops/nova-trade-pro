@@ -54,6 +54,29 @@ function validatePrices(value) {
   return prices;
 }
 
+function validateSources(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const allowed = [
+    "okx-public-spot",
+    "binance-public-spot",
+  ];
+
+  const sources = {};
+
+  for (const symbol of SYMBOLS) {
+    if (!allowed.includes(value[symbol])) {
+      return null;
+    }
+
+    sources[symbol] = value[symbol];
+  }
+
+  return sources;
+}
+
 async function processAccount(accountRef, prices) {
   const pendingSnapshot = await accountRef
     .collection("orders")
