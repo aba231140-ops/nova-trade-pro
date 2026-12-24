@@ -167,12 +167,35 @@ onError(error) {
       }
 
       setMessageType("success");
-    } catch (error) {
-      setMessage(error.message || "Impossible d'exécuter cet ordre.");
-      setMessageType("error");
-    } finally {
-      setSubmitting(false);
-    }
+    
+} catch (error) {
+  console.error("Erreur interne lors de la soumission d'un ordre :", error);
+
+  const safeMessages = [
+    "Connexion requise.",
+    "Cours de marché indisponibles ou trop anciens. L'ordre n'a pas été exécuté.",
+    "Solde démo insuffisant.",
+    "Quantité d'actif insuffisante.",
+    "Montant d'ordre invalide.",
+    "Type d'ordre invalide.",
+    "Actif non disponible.",
+    "Type d'ordre non pris en charge.",
+    "Quantité invalide.",
+    "Précision de quantité invalide.",
+    "Prix limite invalide.",
+    "Identifiant d'ordre invalide.",
+  ];
+
+  const userMessage = safeMessages.includes(error.message)
+    ? error.message
+    : "Impossible d'exécuter cet ordre pour le moment. Veuillez réessayer.";
+
+  setMessage(userMessage);
+  setMessageType("error");
+} finally {
+  setSubmitting(false);
+}
+
   }
 
   const price = prices[symbol] || 0;
