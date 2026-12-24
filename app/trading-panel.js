@@ -58,6 +58,18 @@ const [marketSource, setMarketSource] = useState(null);
 
   setLoading(true);
 
+  // Initialiser le compte côté serveur.
+  // Le serveur crée 25 000 $ uniquement si le compte n'existe pas.
+  getDemoTradingState().catch((error) => {
+    if (!active) return;
+
+    console.error(
+      "Initialisation du compte Paper Trading :",
+      error
+    );
+  });
+
+  // Écouter ensuite les mises à jour Firestore en temps réel.
   const unsubscribe = subscribeToDemoTradingState(user.uid, {
     onAccount(data) {
       if (!active) return;
@@ -80,7 +92,8 @@ const [marketSource, setMarketSource] = useState(null);
       setLoading(false);
     },
   });
-      return () => {
+
+  return () => {
     active = false;
     unsubscribe();
   };
