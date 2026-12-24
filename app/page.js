@@ -81,6 +81,10 @@ const [emailPassword, setEmailPassword] = useState("");
 const [emailSaving, setEmailSaving] = useState(false);
 const [emailMessage, setEmailMessage] = useState("");
   const [nameMessageType, setNameMessageType] = useState("");
+  const [marketPrices, setMarketPrices] = useState({});
+const [marketFresh, setMarketFresh] = useState(false);
+const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
+const [marketSources, setMarketSources] = useState({});
 
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
