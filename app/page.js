@@ -86,12 +86,34 @@ const [marketFresh, setMarketFresh] = useState(false);
 const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
 const [marketSources, setMarketSources] = useState({});
 
+    // Surveillance de la session utilisateur
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
       setUser(currentUser);
       setProfileName(currentUser?.displayName || "");
       setAuthLoading(false);
     });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Flux automatique des cours publics
+  useEffect(() => {
+    const unsubscribe = subscribeToMarketPrices({
+      onPrices: (market) => {
+        setMarketPrices(market.prices || {});
+        setMarketFresh(market.isFresh);
+        setMarketUpdatedAt(market.updatedAt);
+        setMarketSources(market.sources || {});
+      },
+      onError: (error) => {
+        console.error("Erreur du flux de marché :", error);
+        setMarketFresh(false);
+      },
+    });
+
+    return () => unsubscribe();
+  }, []);
     useEffect(() => {
   const unsubscribe = subscribeToMarketPrices({
     onPrices: (market) => {
