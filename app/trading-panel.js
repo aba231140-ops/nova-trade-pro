@@ -307,7 +307,7 @@ const [marketSource, setMarketSource] = useState(null);
             <button
               type="submit"
               className={`trading-submit ${side}`}
-              disabled={submitting || loading || !price || !account}
+              disabled={submitting || loading || !price || !account || !marketFresh}
             >
               {submitting
                 ? "Traitement en cours..."
