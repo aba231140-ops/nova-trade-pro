@@ -27,6 +27,22 @@ const [marketSource, setMarketSource] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+  useEffect(() => {
+  const unsubscribe = subscribeToMarketPrices({
+    onPrices(data) {
+      setPrices(data.prices || {});
+      setMarketFresh(data.isFresh);
+      setMarketUpdatedAt(data.updatedAt);
+      setMarketSource(data.source);
+    },
+    onError(error) {
+      console.error("Flux de cotations NOVATRADE :", error);
+      setMarketFresh(false);
+    },
+  });
+
+  return unsubscribe;
+}, []);
 
 
   useEffect(() => {
