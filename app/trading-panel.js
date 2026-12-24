@@ -49,7 +49,6 @@ const [marketSource, setMarketSource] = useState(null);
   if (!user) {
     setAccount(null);
     setOrders([]);
-    setPrices({});
     setLoading(false);
     return;
   }
