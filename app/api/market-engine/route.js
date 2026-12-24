@@ -218,6 +218,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const prices = validatePrices(body?.prices);
+const sources = validateSources(body?.sources);
 
     if (!prices) {
       return Response.json(
