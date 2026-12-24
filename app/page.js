@@ -30,6 +30,7 @@ import {
   updateUserEmail,
 } from "@/lib/auth";
 import TradingPanel from "./trading-panel";
+import { subscribeToMarketPrices } from "@/lib/trading";
 
 const markets = [
   { name: "Bitcoin", symbol: "BTC/USDT", price: "97,842.50", change: "+2.84%", up: true, color: "#F7931A", icon: "₿" },
