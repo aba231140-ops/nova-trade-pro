@@ -45,11 +45,6 @@ function formatMarketPrice(value) {
   }).format(value);
 }
 
-const activities = [
-  { name: "BTC / USDT", type: "Position démo", amount: "+$245.80", date: "Aujourd'hui · 14:32", positive: true },
-  { name: "ETH / USDT", type: "Position démo", amount: "-$42.15", date: "Aujourd'hui · 11:08", positive: false },
-  { name: "SOL / USDT", type: "Position démo", amount: "+$128.40", date: "Hier · 18:45", positive: true },
-];
 
 function SectionTitle({ children, action }) {
   return (
