@@ -86,7 +86,8 @@ const [marketFresh, setMarketFresh] = useState(false);
 const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
 const [marketSources, setMarketSources] = useState({});
 
-    // Surveillance de la session utilisateur
+    
+  // Surveillance de la session utilisateur
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
       setUser(currentUser);
@@ -97,7 +98,7 @@ const [marketSources, setMarketSources] = useState({});
     return () => unsubscribe();
   }, []);
 
-  // Flux automatique des cours publics
+  // Abonnement unique aux cours publics Firestore
   useEffect(() => {
     const unsubscribe = subscribeToMarketPrices({
       onPrices: (market) => {
@@ -114,25 +115,7 @@ const [marketSources, setMarketSources] = useState({});
 
     return () => unsubscribe();
   }, []);
-    useEffect(() => {
-  const unsubscribe = subscribeToMarketPrices({
-    onPrices: (market) => {
-      setMarketPrices(market.prices || {});
-      setMarketFresh(market.isFresh);
-      setMarketUpdatedAt(market.updatedAt);
-      setMarketSources(market.sources || {});
-    },
-    onError: (error) => {
-      console.error("Erreur du flux de marché :", error);
-      setMarketFresh(false);
-    },
-  });
 
-  return () => unsubscribe();
-}, []);
-
-    return () => unsubscribe();
-  }, []);
 
   async function handleLogout() {
   if (logoutLoading) return;
