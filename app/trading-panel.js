@@ -44,6 +44,31 @@ const [marketSource, setMarketSource] = useState(null);
 
   return unsubscribe;
 }, []);
+  
+useEffect(() => {
+  if (!marketFresh || !marketUpdatedAt) return;
+
+  const updatedAt = marketUpdatedAt.getTime();
+
+  if (!Number.isFinite(updatedAt)) {
+    setMarketFresh(false);
+    return;
+  }
+
+  const remaining = 150000 - (Date.now() - updatedAt);
+
+  if (remaining <= 0) {
+    setMarketFresh(false);
+    return;
+  }
+
+  const timeoutId = setTimeout(() => {
+    setMarketFresh(false);
+  }, remaining);
+
+  return () => clearTimeout(timeoutId);
+}, [marketFresh, marketUpdatedAt]);
+  
 
 
   useEffect(() => {
