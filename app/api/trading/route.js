@@ -219,9 +219,12 @@ async function processPendingOrders(uid, pricesCents) {
 export async function GET(request) {
   try {
     const decoded = await authenticate(request);
-    const market = await getLiveMarketPrices();
 
-    await getOrCreateAccount(decoded.uid);
+// Créer le compte dès la connexion, indépendamment du flux de marché.
+// Les comptes existants ne sont jamais réinitialisés.
+await getOrCreateAccount(decoded.uid);
+
+const market = await getLiveMarketPrices();
     await processPendingOrders(decoded.uid, market.pricesCents);
 
     const accountRef = adminDb
