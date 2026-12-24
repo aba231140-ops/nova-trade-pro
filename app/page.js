@@ -33,11 +33,20 @@ import TradingPanel from "./trading-panel";
 import { subscribeToMarketPrices } from "@/lib/trading";
 
 const markets = [
-  { name: "Bitcoin", symbol: "BTC/USDT", price: "97,842.50", change: "+2.84%", up: true, color: "#F7931A", icon: "₿" },
-  { name: "Ethereum", symbol: "ETH/USDT", price: "3,482.16", change: "+1.62%", up: true, color: "#8295F7", icon: "Ξ" },
-  { name: "Solana", symbol: "SOL/USDT", price: "186.42", change: "-0.73%", up: false, color: "#9B8CFF", icon: "◎" },
-  { name: "BNB", symbol: "BNB/USDT", price: "712.80", change: "+0.95%", up: true, color: "#F3BA2F", icon: "◆" },
+  { name: "Bitcoin", symbol: "BTC/USDT", asset: "BTC", color: "#F7931A", icon: "₿" },
+  { name: "Ethereum", symbol: "ETH/USDT", asset: "ETH", color: "#8295F7", icon: "Ξ" },
+  { name: "Solana", symbol: "SOL/USDT", asset: "SOL", color: "#9B8CFF", icon: "◎" },
+  { name: "BNB", symbol: "BNB/USDT", asset: "BNB", color: "#F3BA2F", icon: "◆" },
 ];
+
+function formatMarketPrice(value) {
+  if (!Number.isFinite(value) || value <= 0) return "--";
+
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 8,
+  }).format(value);
+}
 
 const activities = [
   { name: "BTC / USDT", type: "Position démo", amount: "+$245.80", date: "Aujourd'hui · 14:32", positive: true },
