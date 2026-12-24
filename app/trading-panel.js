@@ -84,6 +84,11 @@ const [marketSource, setMarketSource] = useState(null);
 
   async function handleOrder(event) {
     event.preventDefault();
+    if (!marketFresh) {
+  setMessage("Cotations indisponibles ou trop anciennes. Ordre suspendu.");
+  setMessageType("error");
+  return;
+    }
 
     if (submitting) return;
 
