@@ -25,33 +25,66 @@ export default function TradingPanel({ user }) {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
 
-  async function loadAccount() {
-    setLoading(true);
 
+  useEffect(() => {
+  if (!user) {
+    setAccount(null);
+    setOrders([]);
+    setPrices({});
+    setLoading(false);
+    return;
+  }
+
+  let active = true;
+
+  setLoading(true);
+
+  const unsubscribe = subscribeToDemoTradingState(user.uid, {
+    onAccount(data) {
+      if (!active) return;
+
+      setAccount(data);
+      setLoading(false);
+    },
+
+    onOrders(data) {
+      if (!active) return;
+
+      setOrders(data);
+    },
+
+    onError(error) {
+      if (!active) return;
+
+      setMessage(error.message || "Erreur de synchronisation.");
+      setMessageType("error");
+      setLoading(false);
+    },
+  });
+
+  async function initializeTrading() {
     try {
       const data = await getDemoTradingState();
 
-      setAccount(data.account);
-      setPrices(data.prices);
-      setOrders(data.orders || []);
-      setMessage("");
+      if (!active) return;
+
+      setPrices(data.prices || {});
     } catch (error) {
+      if (!active) return;
+
       setMessage(error.message);
       setMessageType("error");
-    } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => {
-    if (user) {
-      loadAccount();
-    } else {
-      setAccount(null);
-      setOrders([]);
-      setPrices({});
-    }
-  }, [user?.uid]);
+  initializeTrading();
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
+}, [user?.uid]);
 
   async function handleOrder(event) {
     event.preventDefault();
