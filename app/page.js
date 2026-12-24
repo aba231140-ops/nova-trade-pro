@@ -5,12 +5,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowDownRight,
-  ArrowUpRight,
   Bell,
   ChartNoAxesCombined,
   ChevronDown,
-  Eye,
   Globe2,
   LayoutDashboard,
   Menu,
