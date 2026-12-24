@@ -234,7 +234,11 @@ const sources = validateSources(body?.sources);
       ETH: prices.ETH / 100,
       SOL: prices.SOL / 100,
       BNB: prices.BNB / 100,
-      source: "binance-public-spot",
+      source:
+  new Set(Object.values(sources)).size === 1
+    ? Object.values(sources)[0]
+    : "mixed-public-spot",
+sources,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
