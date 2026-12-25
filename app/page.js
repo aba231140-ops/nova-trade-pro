@@ -355,6 +355,7 @@ async function handleEmailUpdate(event) {
   <div className="dashboard">
           <div className="welcome-row">
             <div>
+          {activePage !== "markets" && (
               <div className="eyebrow">
                 <span className="eyebrow-line" />
                 NEXT GENERATION FINANCE
