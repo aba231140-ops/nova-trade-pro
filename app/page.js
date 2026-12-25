@@ -209,19 +209,46 @@ async function handleEmailUpdate(event) {
         <div className="workspace-label">WORKSPACE</div>
 
         <nav className="navigation">
-          <a className="nav-link active" href="#">
-            <LayoutDashboard size={19} /> Tableau de bord
-          </a>
-          <a className="nav-link" href="#markets">
-            <ChartNoAxesCombined size={19} /> Marchés
-          </a>
-          <a className="nav-link" href="#portfolio">
-  <Wallet size={19} /> Portefeuille
-</a>
-          <a className="nav-link" href="#trading">
-            <Activity size={19} /> Activité
-          </a>
-        </nav>
+  <button
+    className={`nav-link ${activePage === "dashboard" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("dashboard");
+      setMenuOpen(false);
+    }}
+  >
+    <LayoutDashboard size={19} /> Tableau de bord
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "markets" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("markets");
+      setMenuOpen(false);
+    }}
+  >
+    <ChartNoAxesCombined size={19} /> Marchés
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "portfolio" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("portfolio");
+      setMenuOpen(false);
+    }}
+  >
+    <Wallet size={19} /> Portefeuille
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "activity" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("activity");
+      setMenuOpen(false);
+    }}
+  >
+    <Activity size={19} /> Activité
+  </button>
+</nav>
 
         <div className="workspace-label tools-label">PLATEFORME</div>
 
