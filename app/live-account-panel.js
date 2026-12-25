@@ -345,3 +345,15 @@ const assetIconStyle = (color) => ({
   fontSize: "24px",
   fontWeight: 700
 });
+const buttonStyle = {
+  width: "100%",
+  padding: "14px",
+  border: "none",
+  borderRadius: "10px",
+  background: "#2878f0",
+  color: "#ffffff",
+  fontWeight: 700,
+  fontSize: "14px",
+  cursor: "pointer",
+  opacity: 1
+};
