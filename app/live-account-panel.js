@@ -11,6 +11,38 @@ export default function LiveAccountPanel({ user }) {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [depositAddress, setDepositAddress] = useState("");
+const [addressLoading, setAddressLoading] = useState(false);
+const [addressError, setAddressError] = useState("");
+const [copied, setCopied] = useState(false);
+
+async function handleGenerateAddress() {
+  setAddressLoading(true);
+  setAddressError("");
+  setCopied(false);
+
+  try {
+    const result = await getBnbDepositAddress();
+    setDepositAddress(result.address);
+  } catch (err) {
+    setAddressError(
+      err.message || "Impossible de récupérer votre adresse."
+    );
+  } finally {
+    setAddressLoading(false);
+  }
+}
+
+async function handleCopyAddress() {
+  if (!depositAddress) return;
+
+  try {
+    await navigator.clipboard.writeText(depositAddress);
+    setCopied(true);
+  } catch {
+    setAddressError("Copie impossible sur cet appareil.");
+  }
+}
 
   useEffect(() => {
     let active = true;
