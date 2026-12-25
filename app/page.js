@@ -354,7 +354,11 @@ async function handleEmailUpdate(event) {
           </div>
         </header>
 
-        {activePage !== "portfolio" && activePage !== "activity" && (
+        
+{activePage !== "portfolio" &&
+ activePage !== "activity" &&
+ activePage !== "live" && (
+   
   <div className="dashboard">
           <div className="welcome-row">
   {activePage !== "markets" && (
