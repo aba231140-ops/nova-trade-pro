@@ -660,6 +660,13 @@ async function handleEmailUpdate(event) {
         </div>
       )}
 
+      {activePage === "live" && (
+        <div className="dashboard">
+          <LiveAccountPanel user={user} />
+        </div>
+      )}
+      
+
       {activePage === "activity" && (
         <div className="dashboard">
           <ActivityPanel user={user} />
