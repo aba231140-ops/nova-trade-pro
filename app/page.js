@@ -354,25 +354,29 @@ async function handleEmailUpdate(event) {
         {activePage !== "portfolio" && activePage !== "activity" && (
   <div className="dashboard">
           <div className="welcome-row">
-            <div>
-          {activePage !== "markets" && (
-              <div className="eyebrow">
-                <span className="eyebrow-line" />
-                NEXT GENERATION FINANCE
-              </div>
-              <h1>
-                Votre univers <span className="gradient-text">financier.</span>
-              </h1>
-              <p>
-                Analysez les marchés. Explorez les opportunités. Gardez le contrôle.
-              </p>
-            </div>
+  {activePage !== "markets" && (
+    <>
+      <div>
+        <div className="eyebrow">
+          <span className="eyebrow-line" />
+          NEXT GENERATION FINANCE
+        </div>
 
-            <div className="demo-indicator">
-              <span /> ENVIRONNEMENT DÉMO
-            </div>
-          </div>
-          )}
+        <h1>
+          Votre univers <span className="gradient-text">financier.</span>
+        </h1>
+
+        <p>
+          Analysez les marchés. Explorez les opportunités. Gardez le contrôle.
+        </p>
+      </div>
+
+      <div className="demo-indicator">
+        <span /> ENVIRONNEMENT DÉMO
+      </div>
+    </>
+  )}
+</div>
 
 
                       {activePage !== "markets" && (
