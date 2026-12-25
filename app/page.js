@@ -372,6 +372,7 @@ async function handleEmailUpdate(event) {
               <span /> ENVIRONNEMENT DÉMO
             </div>
           </div>
+          )}
 
 
                       <TradingPanel user={user} />
