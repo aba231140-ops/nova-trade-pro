@@ -213,9 +213,9 @@ async function handleEmailUpdate(event) {
           <a className="nav-link" href="#markets">
             <ChartNoAxesCombined size={19} /> Marchés
           </a>
-          <a className="nav-link" href="#trading">
-            <Wallet size={19} /> Portefeuille
-          </a>
+          <a className="nav-link" href="#portfolio">
+  <Wallet size={19} /> Portefeuille
+</a>
           <a className="nav-link" href="#trading">
             <Activity size={19} /> Activité
           </a>
