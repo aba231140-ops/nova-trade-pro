@@ -468,7 +468,6 @@ async function handleEmailUpdate(event) {
                 <div className="ai-decoration">N</div>
               </div>
             </section>
-          </div>
                               <section className="profile-section" id="profile">
             <div className="profile-card">
               <div className="profile-heading">
