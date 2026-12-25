@@ -628,7 +628,7 @@ async function handleEmailUpdate(event) {
             </div>
           </section>
 
-          <footer className="footer">
+                    <footer className="footer">
             <span>© 2026 NOVA TRADE PRO</span>
             <span>
               <ShieldCheck size={14} /> Mode démonstration · Aucun fonds réel
@@ -636,6 +636,19 @@ async function handleEmailUpdate(event) {
             <span>Conçu pour la nouvelle génération.</span>
           </footer>
         </div>
+      )}
+
+      {activePage === "portfolio" && (
+        <div className="dashboard">
+          <PortfolioPanel user={user} />
+        </div>
+      )}
+
+      {activePage === "activity" && (
+        <div className="dashboard">
+          <ActivityPanel user={user} />
+        </div>
+      )}
       </section>
     </main>
   );
