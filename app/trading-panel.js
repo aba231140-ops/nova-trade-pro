@@ -390,8 +390,8 @@ onError(error) {
                 />
                 <p className="trading-hint">
                   {side === "buy"
-                    ? "L'achat sera déclenché lorsque le prix simulé sera inférieur ou égal à votre prix limite."
-                    : "La vente sera déclenchée lorsque le prix simulé sera supérieur ou égal à votre prix limite."}
+  ? "L'achat sera déclenché lorsque le prix du marché sera inférieur ou égal à votre prix limite."
+  : "La vente sera déclenchée lorsque le prix du marché sera supérieur ou égal à votre prix limite."}
                 </p>
               </>
             )}
