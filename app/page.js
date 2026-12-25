@@ -242,6 +242,7 @@ async function handleEmailUpdate(event) {
     <Wallet size={19} /> Portefeuille
   </button>
 
+  
   <button
     className={`nav-link ${activePage === "activity" ? "active" : ""}`}
     onClick={() => {
@@ -251,7 +252,18 @@ async function handleEmailUpdate(event) {
   >
     <Activity size={19} /> Activité
   </button>
+
+  <button
+    className={`nav-link ${activePage === "live" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("live");
+      setMenuOpen(false);
+    }}
+  >
+    <Wallet size={19} /> Live Account
+  </button>
 </nav>
+    
 
         <div className="workspace-label tools-label">PLATEFORME</div>
 
