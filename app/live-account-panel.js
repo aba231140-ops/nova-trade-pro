@@ -1,1 +1,257 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
+import { getLiveAccountState } from "@/lib/live-account";
+
+export default function LiveAccountPanel({ user }) {
+  const [account, setAccount] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadAccount() {
+      if (!user) {
+        setAccount(null);
+        setError("Connectez-vous pour accéder à votre compte Live.");
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+
+      try {
+        const result = await getLiveAccountState();
+
+        if (active) {
+          setAccount(result.account);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || "Impossible de charger le compte Live.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadAccount();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const permissions = account?.permissions || {};
+  const balances = account?.balances || {};
+
+  const formatBalance = (value) =>
+    Number(value || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    });
+
+  return (
+    <section style={{ color: "#e8edf7", padding: "24px 0" }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "16px",
+        marginBottom: "24px"
+      }}>
+        <div>
+          <p style={mutedStyle}>ENVIRONNEMENT FINANCIER</p>
+          <h1 style={{ fontSize: "28px", margin: "8px 0" }}>
+            Live Account
+          </h1>
+          <p style={{ color: "#9aa8bf" }}>
+            Votre compte financier indépendant du Demo Account.
+          </p>
+        </div>
+
+        <span style={{
+          border: "1px solid #b7791f",
+          color: "#f6c76b",
+          padding: "8px 14px",
+          borderRadius: "20px",
+          fontSize: "12px"
+        }}>
+          CONFIGURATION EN COURS
+        </span>
+      </div>
+
+      {loading && <p>Chargement du compte Live...</p>}
+
+      {!loading && error && (
+        <div style={{
+          padding: "16px",
+          border: "1px solid #713f46",
+          borderRadius: "12px",
+          color: "#ffb4b4"
+        }}>
+          {error}
+        </div>
+      )}
+
+      {!loading && account && (
+        <>
+          <div style={{
+            ...cardStyle,
+            marginBottom: "16px",
+            background: "linear-gradient(135deg, #14263a, #111b2b)"
+          }}>
+            <p style={mutedStyle}>SOLDE TOTAL ESTIMÉ</p>
+
+            <h2 style={{
+              fontSize: "36px",
+              margin: "12px 0",
+              color: "#69d6a4"
+            }}>
+              ${formatBalance(balances.totalEstimatedUSD)}
+            </h2>
+
+            <p style={{ color: "#8d9bb5", fontSize: "12px" }}>
+              Estimation nominale basée sur les soldes USDT et USDC.
+            </p>
+          </div>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: "16px",
+            marginBottom: "24px"
+          }}>
+            <div style={cardStyle}>
+              <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px"
+              }}>
+                <div style={assetIconStyle("#26a17b")}>₮</div>
+                <div>
+                  <h3 style={{ margin: 0 }}>Tether</h3>
+                  <p style={mutedStyle}>USDT · BEP-20</p>
+                </div>
+              </div>
+
+              <h2 style={{ fontSize: "26px", marginBottom: 0 }}>
+                {formatBalance(balances.USDT)} USDT
+              </h2>
+            </div>
+
+            <div style={cardStyle}>
+              <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px"
+              }}>
+                <div style={assetIconStyle("#2775ca")}>$</div>
+                <div>
+                  <h3 style={{ margin: 0 }}>USD Coin</h3>
+                  <p style={mutedStyle}>USDC · BEP-20</p>
+                </div>
+              </div>
+
+              <h2 style={{ fontSize: "26px", marginBottom: 0 }}>
+                {formatBalance(balances.USDC)} USDC
+              </h2>
+            </div>
+          </div>
+
+          <div style={{ ...cardStyle, marginBottom: "16px" }}>
+            <h2 style={{ marginTop: 0 }}>Réseau de dépôt prévu</h2>
+
+            <h3>{account.network}</h3>
+
+            <p style={{ color: "#aebbd0" }}>
+              Standard : {account.networkStandard}
+            </p>
+
+            <p style={mutedStyle}>
+              Actifs acceptés : {(account.acceptedAssets || []).join(" / ")}
+            </p>
+          </div>
+
+          <div style={cardStyle}>
+            <h2 style={{ marginTop: 0 }}>Autorisations du compte</h2>
+
+            <p style={mutedStyle}>
+              Ces fonctions restent désactivées pendant la configuration
+              et la validation de l'infrastructure Live.
+            </p>
+
+            {[
+              ["Trading réel", permissions.trading],
+              ["Dépôts", permissions.deposits],
+              ["Retraits", permissions.withdrawals]
+            ].map(([label, enabled]) => (
+              <div key={label} style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "12px",
+                padding: "14px 0",
+                borderTop: "1px solid #263247"
+              }}>
+                <span>{label}</span>
+
+                <span style={{
+                  color: enabled ? "#69d6a4" : "#f0b65e",
+                  fontWeight: 600
+                }}>
+                  {enabled ? "Activé" : "Désactivé"}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{
+            ...cardStyle,
+            marginTop: "16px",
+            borderColor: "#66502c"
+          }}>
+            <h3 style={{ marginTop: 0 }}>Protection des fonds</h3>
+
+            <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
+              Les soldes affichés proviennent du registre interne du compte.
+              Aucun dépôt ou retrait réel n'est encore autorisé.
+              Le compte Live reste totalement séparé du Demo Account.
+            </p>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+const cardStyle = {
+  background: "#111b2b",
+  border: "1px solid #263247",
+  borderRadius: "14px",
+  padding: "20px"
+};
+
+const mutedStyle = {
+  color: "#8d9bb5",
+  fontSize: "11px",
+  letterSpacing: "1px"
+};
+
+const assetIconStyle = (color) => ({
+  width: "44px",
+  height: "44px",
+  borderRadius: "12px",
+  background: `${color}22`,
+  color,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  fontSize: "24px",
+  fontWeight: 700
+});
