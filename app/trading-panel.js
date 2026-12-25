@@ -397,7 +397,7 @@ onError(error) {
             )}
 
             <div className="trading-estimate">
-              <span>Prix simulé actuel</span>
+              <span>Prix du marché actuel</span>
               <strong>
                 ${price.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
