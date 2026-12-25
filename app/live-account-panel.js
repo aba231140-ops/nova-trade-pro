@@ -2,7 +2,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getLiveAccountState } from "@/lib/live-account";
+import {
+  getLiveAccountState,
+  getBnbDepositAddress,
+} from "@/lib/live-account";
 
 export default function LiveAccountPanel({ user }) {
   const [account, setAccount] = useState(null);
