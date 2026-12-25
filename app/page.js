@@ -351,7 +351,8 @@ async function handleEmailUpdate(event) {
           </div>
         </header>
 
-        <div className="dashboard">
+        {activePage !== "portfolio" && activePage !== "activity" && (
+  <div className="dashboard">
           <div className="welcome-row">
             <div>
               <div className="eyebrow">
