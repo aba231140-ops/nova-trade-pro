@@ -26,10 +26,13 @@ import {
   updateUserName,
   updateUserEmail,
 } from "@/lib/auth";
+
 import TradingPanel from "./trading-panel";
 import PortfolioPanel from "./portfolio-panel";
 import ActivityPanel from "./activity-panel";
+import LiveAccountPanel from "./live-account-panel";
 import { subscribeToMarketPrices } from "@/lib/trading";
+
 
 const markets = [
   { name: "Bitcoin", symbol: "BTC/USDT", asset: "BTC", color: "#F7931A", icon: "₿" },
