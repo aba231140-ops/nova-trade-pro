@@ -436,7 +436,8 @@ async function handleEmailUpdate(event) {
 </p>
           </section>
 
-          <div className="lower-grid">
+          {activePage !== "markets" && (
+  <>
 
             <section className="ai-section" id="ai">
               <div className="ai-card">
