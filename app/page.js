@@ -639,6 +639,8 @@ async function handleEmailUpdate(event) {
             </span>
             <span>Conçu pour la nouvelle génération.</span>
           </footer>
+                      </>
+)}
         </div>
       )}
 
