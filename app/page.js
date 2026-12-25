@@ -28,6 +28,7 @@ import {
 } from "@/lib/auth";
 import TradingPanel from "./trading-panel";
 import PortfolioPanel from "./portfolio-panel";
+import ActivityPanel from "./activity-panel";
 import { subscribeToMarketPrices } from "@/lib/trading";
 
 const markets = [
