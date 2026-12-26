@@ -4,7 +4,8 @@ import {
   JsonRpcProvider,
   Interface,
   formatUnits,
-  parseUnits,
+    parseUnits,
+  zeroPadValue,
 } from "ethers";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
