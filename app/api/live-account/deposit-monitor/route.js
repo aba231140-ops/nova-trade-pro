@@ -66,6 +66,97 @@ function isRangeLimitError(error) {
     "please limit",
   ].some((term) => message.includes(term));
 }
+async function findBlockAtOrBeforeTimestamp(
+  provider,
+  timestampSeconds,
+  latestBlock
+) {
+  let low = 0;
+  let high = latestBlock;
+  let result = 0;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const block = await provider.getBlock(mid);
+
+    if (!block) {
+      throw new Error(`Impossible de lire le bloc ${mid}`);
+    }
+
+    if (block.timestamp <= timestampSeconds) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return result;
+}
+
+async function determineInitialStartBlock(
+  provider,
+  accounts,
+  latestBlock,
+  safeBlock
+) {
+  const rawConfiguredStart = process.env.BNB_DEPOSIT_START_BLOCK;
+  const configuredStart = Number(rawConfiguredStart);
+
+  if (rawConfiguredStart !== undefined && rawConfiguredStart !== "") {
+    if (
+      !Number.isSafeInteger(configuredStart) ||
+      configuredStart < 0
+    ) {
+      throw new Error("BNB_DEPOSIT_START_BLOCK invalide.");
+    }
+
+    return {
+      startBlock: configuredStart,
+      mode: "configured",
+    };
+  }
+
+  const accountsWithAddresses = accounts.filter(
+    account => account.depositAddress
+  );
+
+  if (accountsWithAddresses.length === 0) {
+    return {
+      startBlock: safeBlock,
+      mode: "no_deposit_addresses",
+    };
+  }
+
+  const timestamps = accountsWithAddresses.map(account => {
+    const value = account.depositAddressCreatedAt;
+
+    if (!value || typeof value.toDate !== "function") {
+      return null;
+    }
+
+    return Math.floor(value.toDate().getTime() / 1000);
+  });
+
+  if (timestamps.some(timestamp => !timestamp)) {
+    throw new Error(
+      "Date de création manquante pour une adresse de dépôt. Configurez BNB_DEPOSIT_START_BLOCK."
+    );
+  }
+
+  const oldestTimestamp = Math.min(...timestamps);
+
+  const block = await findBlockAtOrBeforeTimestamp(
+    provider,
+    oldestTimestamp,
+    latestBlock
+  );
+
+  return {
+    startBlock: Math.max(0, block - 1),
+    mode: "oldest_deposit_address",
+  };
+}
 
 // Réduit automatiquement les plages si le RPC les refuse.
 async function getLogsSafely(provider, filter, fromBlock, toBlock) {
