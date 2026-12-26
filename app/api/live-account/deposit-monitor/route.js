@@ -401,26 +401,43 @@ const fromBlock = lastScannedBlock + 1;
     }
 
     // Le curseur avance uniquement après le traitement des deux tokens.
-    await adminDb.runTransaction(async (transaction) => {
-      const current = await transaction.get(stateRef);
+await adminDb.runTransaction(async (transaction) => {
+  const current = await transaction.get(stateRef);
+  const currentData = current.exists ? current.data() : {};
 
-      const currentBlock = current.exists
-        ? Number(current.data().lastScannedBlock)
-        : -1;
+  const currentBlock = Number.isSafeInteger(
+    Number(currentData.lastScannedBlock)
+  )
+    ? Number(currentData.lastScannedBlock)
+    : -1;
 
-      if (toBlock > currentBlock) {
-        transaction.set(
-          stateRef,
-          {
-            network: "BNB Smart Chain",
-            chainId: CHAIN_ID,
-            lastScannedBlock: toBlock,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
-    });
+  const needsInitialization =
+    !Number.isSafeInteger(
+      Number(currentData.initializationStartBlock)
+    ) ||
+    typeof currentData.initializationMode !== "string";
+
+  if (needsInitialization || toBlock > currentBlock) {
+    transaction.set(
+      stateRef,
+      {
+        network: "BNB Smart Chain",
+        chainId: CHAIN_ID,
+        lastScannedBlock: needsInitialization
+          ? toBlock
+          : Math.max(currentBlock, toBlock),
+        initializationStartBlock: needsInitialization
+          ? initial.startBlock
+          : currentData.initializationStartBlock,
+        initializationMode: needsInitialization
+          ? initial.mode
+          : currentData.initializationMode,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+});
 
     return Response.json({
       success: true,
