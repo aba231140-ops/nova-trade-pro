@@ -85,6 +85,44 @@ async function handleCopyAddress() {
       active = false;
     };
   }, [user]);
+    useEffect(() => {
+    let active = true;
+
+    async function loadDeposits() {
+      if (!user) {
+        setDeposits([]);
+        setDepositsLoading(false);
+        return;
+      }
+
+      setDepositsLoading(true);
+      setDepositsError("");
+
+      try {
+        const result = await getLiveAccountDeposits();
+
+        if (active) {
+          setDeposits(result.deposits || []);
+        }
+      } catch (err) {
+        if (active) {
+          setDepositsError(
+            err.message || "Impossible de charger l'historique."
+          );
+        }
+      } finally {
+        if (active) {
+          setDepositsLoading(false);
+        }
+      }
+    }
+
+    loadDeposits();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const permissions = account?.permissions || {};
   const balances = account?.balances || {};
