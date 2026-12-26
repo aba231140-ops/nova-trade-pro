@@ -93,18 +93,26 @@ function isRateLimitError(error) {
   );
 }
 
+
 function isRangeLimitError(error) {
   const message = getRpcErrorMessage(error);
+  const code = getRpcErrorCode(error);
 
-  return [
-    "response size",
-    "block range",
-    "query returned",
-    "please limit",
-    "too many results",
-    "exceed maximum block range",
-  ].some((term) => message.includes(term));
+  return (
+    message.includes("limit exceeded") ||
+    message.includes("response size") ||
+    message.includes("block range") ||
+    message.includes("query returned") ||
+    message.includes("please limit") ||
+    message.includes("too many results") ||
+    message.includes("exceed maximum block range") ||
+    (
+      code === -32005 &&
+      message.includes("eth_getlogs")
+    )
+  );
 }
+
 
 async function getLogsSafely(
   provider,
