@@ -309,6 +309,78 @@ async function handleCopyAddress() {
   </p>
   <p style={mutedStyle}>Actifs : USDT et USDC</p>
 </div>
+    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+  <h2 style={{ marginTop: 0 }}>Historique des dépôts</h2>
+
+  {depositsLoading && (
+    <p style={mutedStyle}>Chargement des dépôts...</p>
+  )}
+
+  {depositsError && (
+    <p style={{ color: "#ffb4b4" }}>{depositsError}</p>
+  )}
+
+  {!depositsLoading && !depositsError && deposits.length === 0 && (
+    <p style={{ color: "#8d9bb5" }}>
+      Aucun dépôt enregistré pour le moment.
+    </p>
+  )}
+
+  {!depositsLoading && deposits.map((deposit) => (
+    <div
+      key={deposit.id}
+      style={{
+        padding: "14px 0",
+        borderTop: "1px solid #263247"
+      }}
+    >
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "8px"
+      }}>
+        <strong>
+          {deposit.asset || "Crypto"} · {deposit.network || "BNB Chain"}
+        </strong>
+
+        <strong style={{ color: "#69d6a4" }}>
+          {formatBalance(deposit.amount)} {deposit.asset}
+        </strong>
+      </div>
+
+      <p style={mutedStyle}>
+        {deposit.createdAt
+          ? new Date(deposit.createdAt).toLocaleString("fr-FR")
+          : "Date indisponible"}
+      </p>
+
+      <p style={{
+        color: deposit.status === "credited" ? "#69d6a4" : "#f0b65e",
+        fontSize: "12px"
+      }}>
+        {deposit.status === "credited"
+          ? "Crédité"
+          : deposit.status || "En attente"}
+      </p>
+
+      {deposit.transactionHash && (
+        <a
+          href={`https://bscscan.com/tx/${deposit.transactionHash}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            color: "#69a9ff",
+            fontSize: "12px",
+            overflowWrap: "anywhere"
+          }}
+        >
+          Voir la transaction sur BscScan ↗
+        </a>
+      )}
+    </div>
+  ))}
+</div>
 
 
           <div style={cardStyle}>
