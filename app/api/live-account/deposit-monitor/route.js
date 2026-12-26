@@ -335,28 +335,35 @@ export async function POST(request) {
 
     const stateSnapshot = await stateRef.get();
 
-    const initial = await determineInitialStartBlock(
-  provider,
-  accountsSnapshot.docs.map(doc => ({
-    uid: doc.id,
-    ...doc.data(),
-  })),
-  latestBlock,
-  safeBlock
-);
-
-const stateData = stateSnapshot.exists
+    const stateData = stateSnapshot.exists
   ? stateSnapshot.data()
   : {};
 
 const hasReliableInitialization =
-  Number.isSafeInteger(
-    Number(stateData.initializationStartBlock)
-  ) &&
-  typeof stateData.initializationMode === "string";
+  Number.isSafeInteger(stateData.initializationStartBlock) &&
+  stateData.initializationStartBlock >= 0 &&
+  typeof stateData.initializationMode === "string" &&
+  stateData.initializationMode.length > 0 &&
+  Number.isSafeInteger(stateData.lastScannedBlock) &&
+  stateData.lastScannedBlock >= -1;
+
+const initial = hasReliableInitialization
+  ? {
+      startBlock: stateData.initializationStartBlock,
+      mode: stateData.initializationMode,
+    }
+  : await determineInitialStartBlock(
+      provider,
+      accountsSnapshot.docs.map(doc => ({
+        uid: doc.id,
+        ...doc.data(),
+      })),
+      latestBlock,
+      safeBlock
+    );
 
 const lastScannedBlock = hasReliableInitialization
-  ? Number(stateData.lastScannedBlock)
+  ? stateData.lastScannedBlock
   : initial.startBlock - 1;
 
 if (
