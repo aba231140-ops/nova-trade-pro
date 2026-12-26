@@ -553,31 +553,46 @@ export async function POST(request) {
       fromBlock + MAX_BLOCK_RANGE - 1
     );
 
-    let credited = 0;
+        let credited = 0;
     let detected = 0;
 
-    for (const [contract, token] of Object.entries(TOKENS)) {
-      const logs = await getLogsSafely(
-        provider,
-        {
-          address: contract,
-          topics: [TRANSFER_TOPIC],
-        },
-        fromBlock,
-        toBlock
-      );
+    // Lire uniquement les transferts vers les adresses NOVATRADE.
+    // Les groupes de 50 limitent la taille des requêtes RPC.
+    const depositAddresses = [...addressOwners.keys()];
+    const ADDRESS_BATCH_SIZE = 50;
 
-      detected += logs.length;
+    for (
+      let offset = 0;
+      offset < depositAddresses.length;
+      offset += ADDRESS_BATCH_SIZE
+    ) {
+      const addressBatch = depositAddresses
+        .slice(offset, offset + ADDRESS_BATCH_SIZE)
+        .map((address) => zeroPadValue(address, 32));
 
-      for (const log of logs) {
-        const wasCredited = await creditDeposit(
-          log,
-          token,
-          addressOwners
+      for (const [contract, token] of Object.entries(TOKENS)) {
+        const logs = await getLogsSafely(
+          provider,
+          {
+            address: contract,
+            topics: [TRANSFER_TOPIC, null, addressBatch],
+          },
+          fromBlock,
+          toBlock
         );
 
-        if (wasCredited) {
-          credited += 1;
+        detected += logs.length;
+
+        for (const log of logs) {
+          const wasCredited = await creditDeposit(
+            log,
+            token,
+            addressOwners
+          );
+
+          if (wasCredited) {
+            credited += 1;
+          }
         }
       }
     }
