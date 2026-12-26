@@ -16,6 +16,9 @@ export default function LiveAccountPanel({ user }) {
 const [addressLoading, setAddressLoading] = useState(false);
 const [addressError, setAddressError] = useState("");
 const [copied, setCopied] = useState(false);
+  const [deposits, setDeposits] = useState([]);
+const [depositsLoading, setDepositsLoading] = useState(true);
+const [depositsError, setDepositsError] = useState("");
 
 async function handleGenerateAddress() {
   setAddressLoading(true);
