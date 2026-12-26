@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 const CHAIN_ID = 56;
 const CONFIRMATIONS = 15;
 const MAX_BLOCK_RANGE = 500;
+const RPC_RETRIES = 4;
 
 const TRANSFER_INTERFACE = new Interface([
   "event Transfer(address indexed from, address indexed to, uint256 value)",
@@ -51,7 +52,6 @@ function isAuthorized(request) {
   );
 }
 
-
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -63,21 +63,33 @@ function getRpcErrorMessage(error) {
     error?.error?.message,
     error?.info?.error?.message,
     error?.info?.payload?.error?.message,
+    error?.info?.payload?.error?.data?.message,
   ]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
 }
 
+function getRpcErrorCode(error) {
+  return (
+    error?.error?.code ??
+    error?.info?.error?.code ??
+    error?.info?.payload?.error?.code ??
+    error?.code
+  );
+}
+
 function isRateLimitError(error) {
   const message = getRpcErrorMessage(error);
-  const code = error?.error?.code ?? error?.code;
+  const code = getRpcErrorCode(error);
 
   return (
     code === -32005 ||
     message.includes("rate limit") ||
     message.includes("too many requests") ||
-    message.includes("limit exceeded")
+    message.includes("limit exceeded") ||
+    message.includes("request limit") ||
+    message.includes("throttle")
   );
 }
 
@@ -90,6 +102,7 @@ function isRangeLimitError(error) {
     "query returned",
     "please limit",
     "too many results",
+    "exceed maximum block range",
   ].some((term) => message.includes(term));
 }
 
@@ -101,8 +114,7 @@ async function getLogsSafely(
 ) {
   let lastError;
 
-  // Réessayer les erreurs de limitation RPC.
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < RPC_RETRIES; attempt++) {
     try {
       return await provider.getLogs({
         ...filter,
@@ -116,17 +128,22 @@ async function getLogsSafely(
         break;
       }
 
-      if (attempt < 3) {
-        await sleep(1000 * Math.pow(2, attempt));
+      if (attempt < RPC_RETRIES - 1) {
+        const delay = Math.min(
+          1000 * Math.pow(2, attempt),
+          8000
+        );
+
+        await sleep(delay);
       }
     }
   }
 
-  // Une vraie limite de plage nécessite une division.
   const range = toBlock - fromBlock + 1;
 
   if (isRangeLimitError(lastError) && range > 1) {
-    const midpoint = fromBlock + Math.floor((range - 1) / 2);
+    const midpoint =
+      fromBlock + Math.floor((range - 1) / 2);
 
     const firstHalf = await getLogsSafely(
       provider,
@@ -147,7 +164,6 @@ async function getLogsSafely(
 
   throw lastError;
 }
-
 
 function isValidCursor(data) {
   return (
@@ -174,7 +190,9 @@ async function findBlockAtOrBeforeTimestamp(
     const block = await provider.getBlock(mid);
 
     if (!block) {
-      throw new Error(`Impossible de lire le bloc ${mid}`);
+      throw new Error(
+        `Impossible de lire le bloc ${mid}`
+      );
     }
 
     if (block.timestamp <= timestampSeconds) {
@@ -194,15 +212,22 @@ async function determineInitialStartBlock(
   latestBlock,
   safeBlock
 ) {
-  const rawConfiguredStart = process.env.BNB_DEPOSIT_START_BLOCK;
+  const rawConfiguredStart =
+    process.env.BNB_DEPOSIT_START_BLOCK;
+
   const configuredStart = Number(rawConfiguredStart);
 
-  if (rawConfiguredStart !== undefined && rawConfiguredStart !== "") {
+  if (
+    rawConfiguredStart !== undefined &&
+    rawConfiguredStart !== ""
+  ) {
     if (
       !Number.isSafeInteger(configuredStart) ||
       configuredStart < 0
     ) {
-      throw new Error("BNB_DEPOSIT_START_BLOCK invalide.");
+      throw new Error(
+        "BNB_DEPOSIT_START_BLOCK invalide."
+      );
     }
 
     return {
@@ -222,21 +247,24 @@ async function determineInitialStartBlock(
     };
   }
 
-  const timestamps = accountsWithAddresses.map((account) => {
-    const value = account.depositAddressCreatedAt;
+  const timestamps = accountsWithAddresses.map(
+    (account) => {
+      const value = account.depositAddressCreatedAt;
 
-    if (!value || typeof value.toDate !== "function") {
-      return null;
+      if (!value || typeof value.toDate !== "function") {
+        return null;
+      }
+
+      const timestamp = Math.floor(
+        value.toDate().getTime() / 1000
+      );
+
+      return Number.isSafeInteger(timestamp) &&
+        timestamp > 0
+        ? timestamp
+        : null;
     }
-
-    const timestamp = Math.floor(
-      value.toDate().getTime() / 1000
-    );
-
-    return Number.isSafeInteger(timestamp) && timestamp > 0
-      ? timestamp
-      : null;
-  });
+  );
 
   if (timestamps.some((timestamp) => timestamp === null)) {
     throw new Error(
@@ -258,105 +286,11 @@ async function determineInitialStartBlock(
   };
 }
 
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function getRpcErrorMessage(error) {
-  return [
-    error?.message,
-    error?.shortMessage,
-    error?.error?.message,
-    error?.info?.error?.message,
-    error?.info?.payload?.error?.message,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function isRateLimitError(error) {
-  const message = getRpcErrorMessage(error);
-  const code = error?.error?.code ?? error?.code;
-
-  return (
-    code === -32005 ||
-    message.includes("rate limit") ||
-    message.includes("too many requests") ||
-    message.includes("limit exceeded")
-  );
-}
-
-function isRangeLimitError(error) {
-  const message = getRpcErrorMessage(error);
-
-  return [
-    "response size",
-    "block range",
-    "query returned",
-    "please limit",
-    "too many results",
-  ].some((term) => message.includes(term));
-}
-
-async function getLogsSafely(
-  provider,
-  filter,
-  fromBlock,
-  toBlock
+async function creditDeposit(
+  log,
+  token,
+  addressOwners
 ) {
-  let lastError;
-
-  // Réessayer les erreurs de limitation RPC.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      return await provider.getLogs({
-        ...filter,
-        fromBlock,
-        toBlock,
-      });
-    } catch (error) {
-      lastError = error;
-
-      if (!isRateLimitError(error)) {
-        break;
-      }
-
-      if (attempt < 3) {
-        await sleep(1000 * Math.pow(2, attempt));
-      }
-    }
-  }
-
-  // Une vraie limite de plage nécessite une division.
-  const range = toBlock - fromBlock + 1;
-
-  if (isRangeLimitError(lastError) && range > 1) {
-    const midpoint = fromBlock + Math.floor((range - 1) / 2);
-
-    const firstHalf = await getLogsSafely(
-      provider,
-      filter,
-      fromBlock,
-      midpoint
-    );
-
-    const secondHalf = await getLogsSafely(
-      provider,
-      filter,
-      midpoint + 1,
-      toBlock
-    );
-
-    return [...firstHalf, ...secondHalf];
-  }
-
-  throw lastError;
-}
-
-
-async function creditDeposit(log, token, addressOwners) {
   const parsed = TRANSFER_INTERFACE.parseLog({
     topics: log.topics,
     data: log.data,
@@ -365,11 +299,15 @@ async function creditDeposit(log, token, addressOwners) {
   const recipient = parsed.args.to.toLowerCase();
   const owner = addressOwners.get(recipient);
 
-  if (!owner) return false;
+  if (!owner) {
+    return false;
+  }
 
   const amountUnits = parsed.args.value;
 
-  if (amountUnits <= 0n) return false;
+  if (amountUnits <= 0n) {
+    return false;
+  }
 
   const depositId =
     `${CHAIN_ID}_${log.transactionHash}_${log.index}`;
@@ -387,12 +325,18 @@ async function creditDeposit(log, token, addressOwners) {
     .doc(depositId);
 
   return adminDb.runTransaction(async (transaction) => {
-    const [depositSnapshot, accountSnapshot] = await Promise.all([
+    const [
+      depositSnapshot,
+      accountSnapshot,
+    ] = await Promise.all([
       transaction.get(depositRef),
       transaction.get(accountRef),
     ]);
 
-    if (depositSnapshot.exists || !accountSnapshot.exists) {
+    if (
+      depositSnapshot.exists ||
+      !accountSnapshot.exists
+    ) {
       return false;
     }
 
@@ -472,12 +416,18 @@ export async function POST(request) {
       process.env.BNB_RPC_URL ||
       "https://bsc-dataseed.binance.org";
 
-    const provider = new JsonRpcProvider(rpcUrl, CHAIN_ID, {
-  batchMaxCount: 1,
-});
+    const provider = new JsonRpcProvider(
+      rpcUrl,
+      CHAIN_ID,
+      {
+        batchMaxCount: 1,
+      }
+    );
 
     const latestBlock = await provider.getBlockNumber();
-    const safeBlock = latestBlock - CONFIRMATIONS + 1;
+
+    const safeBlock =
+      latestBlock - CONFIRMATIONS + 1;
 
     if (safeBlock < 0) {
       return Response.json({
@@ -520,7 +470,8 @@ export async function POST(request) {
 
     const initial = hasReliableInitialization
       ? {
-          startBlock: stateData.initializationStartBlock,
+          startBlock:
+            stateData.initializationStartBlock,
           mode: stateData.initializationMode,
         }
       : await determineInitialStartBlock(
@@ -541,38 +492,45 @@ export async function POST(request) {
       !Number.isSafeInteger(lastScannedBlock) ||
       lastScannedBlock < -1
     ) {
-      throw new Error("Curseur de surveillance BNB invalide.");
+      throw new Error(
+        "Curseur de surveillance BNB invalide."
+      );
     }
 
     const fromBlock = lastScannedBlock + 1;
 
-    // Enregistrer l'initialisation même sans nouveau bloc.
     if (fromBlock > safeBlock) {
-      await adminDb.runTransaction(async (transaction) => {
-        const current = await transaction.get(stateRef);
-        const currentData = current.exists
-          ? current.data()
-          : {};
+      await adminDb.runTransaction(
+        async (transaction) => {
+          const current = await transaction.get(stateRef);
 
-        if (!isValidCursor(currentData)) {
-          transaction.set(
-            stateRef,
-            {
-              network: "BNB Smart Chain",
-              chainId: CHAIN_ID,
-              lastScannedBlock,
-              initializationStartBlock: initial.startBlock,
-              initializationMode: initial.mode,
-              updatedAt: FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-          );
+          const currentData = current.exists
+            ? current.data()
+            : {};
+
+          if (!isValidCursor(currentData)) {
+            transaction.set(
+              stateRef,
+              {
+                network: "BNB Smart Chain",
+                chainId: CHAIN_ID,
+                lastScannedBlock,
+                initializationStartBlock:
+                  initial.startBlock,
+                initializationMode: initial.mode,
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+          }
         }
-      });
+      );
 
       return Response.json({
         success: true,
+        network: "BNB Smart Chain",
         processed: 0,
+        detected: 0,
         credited: 0,
         lastScannedBlock,
         latestBlock,
@@ -589,7 +547,6 @@ export async function POST(request) {
     let credited = 0;
     let detected = 0;
 
-    // Scanner les deux contrats avant de déplacer le curseur.
     for (const [contract, token] of Object.entries(TOKENS)) {
       const logs = await getLogsSafely(
         provider,
@@ -616,42 +573,49 @@ export async function POST(request) {
       }
     }
 
-    // Avancer le curseur uniquement après le traitement réussi.
-    await adminDb.runTransaction(async (transaction) => {
-      const current = await transaction.get(stateRef);
-      const currentData = current.exists
-        ? current.data()
-        : {};
+    await adminDb.runTransaction(
+      async (transaction) => {
+        const current = await transaction.get(stateRef);
 
-      const currentIsValid = isValidCursor(currentData);
+        const currentData = current.exists
+          ? current.data()
+          : {};
 
-      const currentBlock = currentIsValid
-        ? currentData.lastScannedBlock
-        : -1;
+        const currentIsValid =
+          isValidCursor(currentData);
 
-      const needsInitialization = !currentIsValid;
+        const currentBlock = currentIsValid
+          ? currentData.lastScannedBlock
+          : -1;
 
-      if (needsInitialization || toBlock > currentBlock) {
-        transaction.set(
-          stateRef,
-          {
-            network: "BNB Smart Chain",
-            chainId: CHAIN_ID,
-            lastScannedBlock: needsInitialization
-              ? toBlock
-              : Math.max(currentBlock, toBlock),
-            initializationStartBlock: needsInitialization
-              ? initial.startBlock
-              : currentData.initializationStartBlock,
-            initializationMode: needsInitialization
-              ? initial.mode
-              : currentData.initializationMode,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
+        const needsInitialization = !currentIsValid;
+
+        if (
+          needsInitialization ||
+          toBlock > currentBlock
+        ) {
+          transaction.set(
+            stateRef,
+            {
+              network: "BNB Smart Chain",
+              chainId: CHAIN_ID,
+              lastScannedBlock: needsInitialization
+                ? toBlock
+                : Math.max(currentBlock, toBlock),
+              initializationStartBlock:
+                needsInitialization
+                  ? initial.startBlock
+                  : currentData.initializationStartBlock,
+              initializationMode: needsInitialization
+                ? initial.mode
+                : currentData.initializationMode,
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
       }
-    });
+    );
 
     return Response.json({
       success: true,
