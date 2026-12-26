@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   getLiveAccountState,
   getBnbDepositAddress,
+  getLiveAccountDeposits,
 } from "@/lib/live-account";
 
 export default function LiveAccountPanel({ user }) {
