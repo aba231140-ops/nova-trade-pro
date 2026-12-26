@@ -51,21 +51,103 @@ function isAuthorized(request) {
   );
 }
 
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getRpcErrorMessage(error) {
+  return [
+    error?.message,
+    error?.shortMessage,
+    error?.error?.message,
+    error?.info?.error?.message,
+    error?.info?.payload?.error?.message,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function isRateLimitError(error) {
+  const message = getRpcErrorMessage(error);
+  const code = error?.error?.code ?? error?.code;
+
+  return (
+    code === -32005 ||
+    message.includes("rate limit") ||
+    message.includes("too many requests") ||
+    message.includes("limit exceeded")
+  );
+}
+
 function isRangeLimitError(error) {
-  const message = String(error?.message || error || "").toLowerCase();
+  const message = getRpcErrorMessage(error);
 
   return [
-    "too many",
-    "more than",
     "response size",
     "block range",
     "query returned",
-    "timeout",
-    "timed out",
-    "limit exceeded",
     "please limit",
+    "too many results",
   ].some((term) => message.includes(term));
 }
+
+async function getLogsSafely(
+  provider,
+  filter,
+  fromBlock,
+  toBlock
+) {
+  let lastError;
+
+  // Réessayer les erreurs de limitation RPC.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await provider.getLogs({
+        ...filter,
+        fromBlock,
+        toBlock,
+      });
+    } catch (error) {
+      lastError = error;
+
+      if (!isRateLimitError(error)) {
+        break;
+      }
+
+      if (attempt < 3) {
+        await sleep(1000 * Math.pow(2, attempt));
+      }
+    }
+  }
+
+  // Une vraie limite de plage nécessite une division.
+  const range = toBlock - fromBlock + 1;
+
+  if (isRangeLimitError(lastError) && range > 1) {
+    const midpoint = fromBlock + Math.floor((range - 1) / 2);
+
+    const firstHalf = await getLogsSafely(
+      provider,
+      filter,
+      fromBlock,
+      midpoint
+    );
+
+    const secondHalf = await getLogsSafely(
+      provider,
+      filter,
+      midpoint + 1,
+      toBlock
+    );
+
+    return [...firstHalf, ...secondHalf];
+  }
+
+  throw lastError;
+}
+
 
 function isValidCursor(data) {
   return (
@@ -176,25 +258,81 @@ async function determineInitialStartBlock(
   };
 }
 
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getRpcErrorMessage(error) {
+  return [
+    error?.message,
+    error?.shortMessage,
+    error?.error?.message,
+    error?.info?.error?.message,
+    error?.info?.payload?.error?.message,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function isRateLimitError(error) {
+  const message = getRpcErrorMessage(error);
+  const code = error?.error?.code ?? error?.code;
+
+  return (
+    code === -32005 ||
+    message.includes("rate limit") ||
+    message.includes("too many requests") ||
+    message.includes("limit exceeded")
+  );
+}
+
+function isRangeLimitError(error) {
+  const message = getRpcErrorMessage(error);
+
+  return [
+    "response size",
+    "block range",
+    "query returned",
+    "please limit",
+    "too many results",
+  ].some((term) => message.includes(term));
+}
+
 async function getLogsSafely(
   provider,
   filter,
   fromBlock,
   toBlock
 ) {
-  try {
-    return await provider.getLogs({
-      ...filter,
-      fromBlock,
-      toBlock,
-    });
-  } catch (error) {
-    const range = toBlock - fromBlock + 1;
+  let lastError;
 
-    if (!isRangeLimitError(error) || range <= 1) {
-      throw error;
+  // Réessayer les erreurs de limitation RPC.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await provider.getLogs({
+        ...filter,
+        fromBlock,
+        toBlock,
+      });
+    } catch (error) {
+      lastError = error;
+
+      if (!isRateLimitError(error)) {
+        break;
+      }
+
+      if (attempt < 3) {
+        await sleep(1000 * Math.pow(2, attempt));
+      }
     }
+  }
 
+  // Une vraie limite de plage nécessite une division.
+  const range = toBlock - fromBlock + 1;
+
+  if (isRangeLimitError(lastError) && range > 1) {
     const midpoint = fromBlock + Math.floor((range - 1) / 2);
 
     const firstHalf = await getLogsSafely(
@@ -213,7 +351,10 @@ async function getLogsSafely(
 
     return [...firstHalf, ...secondHalf];
   }
+
+  throw lastError;
 }
+
 
 async function creditDeposit(log, token, addressOwners) {
   const parsed = TRANSFER_INTERFACE.parseLog({
