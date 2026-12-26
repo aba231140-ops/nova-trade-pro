@@ -335,39 +335,38 @@ export async function POST(request) {
 
     const stateSnapshot = await stateRef.get();
 
-    const configuredStart = Number(
-      process.env.BNB_DEPOSIT_START_BLOCK
-    );
+    const initial = await determineInitialStartBlock(
+  provider,
+  accountsSnapshot.docs.map(doc => ({
+    uid: doc.id,
+    ...doc.data(),
+  })),
+  latestBlock,
+  safeBlock
+);
 
-    const initialStart =
-      Number.isSafeInteger(configuredStart) && configuredStart >= 0
-        ? configuredStart
-        : Math.max(0, safeBlock - 10000);
+const stateData = stateSnapshot.exists
+  ? stateSnapshot.data()
+  : {};
 
-    const lastScannedBlock = stateSnapshot.exists
-      ? Number(stateSnapshot.data().lastScannedBlock)
-      : initialStart - 1;
+const hasReliableInitialization =
+  Number.isSafeInteger(
+    Number(stateData.initializationStartBlock)
+  ) &&
+  typeof stateData.initializationMode === "string";
 
-    if (
-      !Number.isSafeInteger(lastScannedBlock) ||
-      lastScannedBlock < -1
-    ) {
-      throw new Error("Curseur de surveillance BNB invalide.");
-    }
+const lastScannedBlock = hasReliableInitialization
+  ? Number(stateData.lastScannedBlock)
+  : initial.startBlock - 1;
 
-    const fromBlock = lastScannedBlock + 1;
+if (
+  !Number.isSafeInteger(lastScannedBlock) ||
+  lastScannedBlock < -1
+) {
+  throw new Error("Curseur de surveillance BNB invalide.");
+}
 
-    if (fromBlock > safeBlock) {
-      return Response.json({
-        success: true,
-        processed: 0,
-        credited: 0,
-        lastScannedBlock,
-        latestBlock,
-        safeBlock,
-        confirmations: CONFIRMATIONS,
-      });
-    }
+const fromBlock = lastScannedBlock + 1;
 
     const toBlock = Math.min(
       safeBlock,
