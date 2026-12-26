@@ -367,6 +367,17 @@ if (
 }
 
 const fromBlock = lastScannedBlock + 1;
+    if (fromBlock > safeBlock) {
+  return Response.json({
+    success: true,
+    processed: 0,
+    credited: 0,
+    lastScannedBlock,
+    latestBlock,
+    safeBlock,
+    confirmations: CONFIRMATIONS,
+  });
+    }
 
     const toBlock = Math.min(
       safeBlock,
