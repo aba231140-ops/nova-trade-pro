@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const CHAIN_ID = 56;
 const CONFIRMATIONS = 15;
-const MAX_BLOCK_RANGE = 500;
+const MAX_BLOCK_RANGE = 10;
 const RPC_RETRIES = 4;
 
 const TRANSFER_INTERFACE = new Interface([
