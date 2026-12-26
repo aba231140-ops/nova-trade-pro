@@ -66,6 +66,18 @@ function isRangeLimitError(error) {
     "please limit",
   ].some((term) => message.includes(term));
 }
+
+function isValidCursor(data) {
+  return (
+    Number.isSafeInteger(data.initializationStartBlock) &&
+    data.initializationStartBlock >= 0 &&
+    typeof data.initializationMode === "string" &&
+    data.initializationMode.length > 0 &&
+    Number.isSafeInteger(data.lastScannedBlock) &&
+    data.lastScannedBlock >= -1
+  );
+}
+
 async function findBlockAtOrBeforeTimestamp(
   provider,
   timestampSeconds,
@@ -118,7 +130,7 @@ async function determineInitialStartBlock(
   }
 
   const accountsWithAddresses = accounts.filter(
-    account => account.depositAddress
+    (account) => account.depositAddress
   );
 
   if (accountsWithAddresses.length === 0) {
@@ -128,17 +140,23 @@ async function determineInitialStartBlock(
     };
   }
 
-  const timestamps = accountsWithAddresses.map(account => {
+  const timestamps = accountsWithAddresses.map((account) => {
     const value = account.depositAddressCreatedAt;
 
     if (!value || typeof value.toDate !== "function") {
       return null;
     }
 
-    return Math.floor(value.toDate().getTime() / 1000);
+    const timestamp = Math.floor(
+      value.toDate().getTime() / 1000
+    );
+
+    return Number.isSafeInteger(timestamp) && timestamp > 0
+      ? timestamp
+      : null;
   });
 
-  if (timestamps.some(timestamp => !timestamp)) {
+  if (timestamps.some((timestamp) => timestamp === null)) {
     throw new Error(
       "Date de création manquante pour une adresse de dépôt. Configurez BNB_DEPOSIT_START_BLOCK."
     );
@@ -158,8 +176,12 @@ async function determineInitialStartBlock(
   };
 }
 
-// Réduit automatiquement les plages si le RPC les refuse.
-async function getLogsSafely(provider, filter, fromBlock, toBlock) {
+async function getLogsSafely(
+  provider,
+  filter,
+  fromBlock,
+  toBlock
+) {
   try {
     return await provider.getLogs({
       ...filter,
@@ -205,6 +227,7 @@ async function creditDeposit(log, token, addressOwners) {
   if (!owner) return false;
 
   const amountUnits = parsed.args.value;
+
   if (amountUnits <= 0n) return false;
 
   const depositId =
@@ -234,7 +257,9 @@ async function creditDeposit(log, token, addressOwners) {
 
     const account = accountSnapshot.data();
 
-    if (account.depositAddress?.toLowerCase() !== recipient) {
+    if (
+      account.depositAddress?.toLowerCase() !== recipient
+    ) {
       return false;
     }
 
@@ -250,7 +275,11 @@ async function creditDeposit(log, token, addressOwners) {
 
     const nextUnits = previousUnits + amountUnits;
 
-    const amount = formatUnits(amountUnits, token.decimals);
+    const amount = formatUnits(
+      amountUnits,
+      token.decimals
+    );
+
     const updatedBalance = Number(
       formatUnits(nextUnits, token.decimals)
     );
@@ -289,7 +318,10 @@ async function creditDeposit(log, token, addressOwners) {
 export async function POST(request) {
   if (!isAuthorized(request)) {
     return Response.json(
-      { success: false, message: "Accès non autorisé." },
+      {
+        success: false,
+        message: "Accès non autorisé.",
+      },
       { status: 401 }
     );
   }
@@ -300,6 +332,7 @@ export async function POST(request) {
       "https://bsc-dataseed.binance.org";
 
     const provider = new JsonRpcProvider(rpcUrl, CHAIN_ID);
+
     const latestBlock = await provider.getBlockNumber();
     const safeBlock = latestBlock - CONFIRMATIONS + 1;
 
@@ -336,54 +369,73 @@ export async function POST(request) {
     const stateSnapshot = await stateRef.get();
 
     const stateData = stateSnapshot.exists
-  ? stateSnapshot.data()
-  : {};
+      ? stateSnapshot.data()
+      : {};
 
-const hasReliableInitialization =
-  Number.isSafeInteger(stateData.initializationStartBlock) &&
-  stateData.initializationStartBlock >= 0 &&
-  typeof stateData.initializationMode === "string" &&
-  stateData.initializationMode.length > 0 &&
-  Number.isSafeInteger(stateData.lastScannedBlock) &&
-  stateData.lastScannedBlock >= -1;
+    const hasReliableInitialization =
+      isValidCursor(stateData);
 
-const initial = hasReliableInitialization
-  ? {
-      startBlock: stateData.initializationStartBlock,
-      mode: stateData.initializationMode,
+    const initial = hasReliableInitialization
+      ? {
+          startBlock: stateData.initializationStartBlock,
+          mode: stateData.initializationMode,
+        }
+      : await determineInitialStartBlock(
+          provider,
+          accountsSnapshot.docs.map((doc) => ({
+            uid: doc.id,
+            ...doc.data(),
+          })),
+          latestBlock,
+          safeBlock
+        );
+
+    const lastScannedBlock = hasReliableInitialization
+      ? stateData.lastScannedBlock
+      : initial.startBlock - 1;
+
+    if (
+      !Number.isSafeInteger(lastScannedBlock) ||
+      lastScannedBlock < -1
+    ) {
+      throw new Error("Curseur de surveillance BNB invalide.");
     }
-  : await determineInitialStartBlock(
-      provider,
-      accountsSnapshot.docs.map(doc => ({
-        uid: doc.id,
-        ...doc.data(),
-      })),
-      latestBlock,
-      safeBlock
-    );
 
-const lastScannedBlock = hasReliableInitialization
-  ? stateData.lastScannedBlock
-  : initial.startBlock - 1;
+    const fromBlock = lastScannedBlock + 1;
 
-if (
-  !Number.isSafeInteger(lastScannedBlock) ||
-  lastScannedBlock < -1
-) {
-  throw new Error("Curseur de surveillance BNB invalide.");
-}
-
-const fromBlock = lastScannedBlock + 1;
+    // Enregistrer l'initialisation même sans nouveau bloc.
     if (fromBlock > safeBlock) {
-  return Response.json({
-    success: true,
-    processed: 0,
-    credited: 0,
-    lastScannedBlock,
-    latestBlock,
-    safeBlock,
-    confirmations: CONFIRMATIONS,
-  });
+      await adminDb.runTransaction(async (transaction) => {
+        const current = await transaction.get(stateRef);
+        const currentData = current.exists
+          ? current.data()
+          : {};
+
+        if (!isValidCursor(currentData)) {
+          transaction.set(
+            stateRef,
+            {
+              network: "BNB Smart Chain",
+              chainId: CHAIN_ID,
+              lastScannedBlock,
+              initializationStartBlock: initial.startBlock,
+              initializationMode: initial.mode,
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
+      });
+
+      return Response.json({
+        success: true,
+        processed: 0,
+        credited: 0,
+        lastScannedBlock,
+        latestBlock,
+        safeBlock,
+        confirmations: CONFIRMATIONS,
+      });
     }
 
     const toBlock = Math.min(
@@ -394,6 +446,7 @@ const fromBlock = lastScannedBlock + 1;
     let credited = 0;
     let detected = 0;
 
+    // Scanner les deux contrats avant de déplacer le curseur.
     for (const [contract, token] of Object.entries(TOKENS)) {
       const logs = await getLogsSafely(
         provider,
@@ -414,48 +467,48 @@ const fromBlock = lastScannedBlock + 1;
           addressOwners
         );
 
-        if (wasCredited) credited += 1;
+        if (wasCredited) {
+          credited += 1;
+        }
       }
     }
 
-    // Le curseur avance uniquement après le traitement des deux tokens.
-await adminDb.runTransaction(async (transaction) => {
-  const current = await transaction.get(stateRef);
-  const currentData = current.exists ? current.data() : {};
+    // Avancer le curseur uniquement après le traitement réussi.
+    await adminDb.runTransaction(async (transaction) => {
+      const current = await transaction.get(stateRef);
+      const currentData = current.exists
+        ? current.data()
+        : {};
 
-  const currentBlock = Number.isSafeInteger(
-    Number(currentData.lastScannedBlock)
-  )
-    ? Number(currentData.lastScannedBlock)
-    : -1;
+      const currentIsValid = isValidCursor(currentData);
 
-  const needsInitialization =
-    !Number.isSafeInteger(
-      Number(currentData.initializationStartBlock)
-    ) ||
-    typeof currentData.initializationMode !== "string";
+      const currentBlock = currentIsValid
+        ? currentData.lastScannedBlock
+        : -1;
 
-  if (needsInitialization || toBlock > currentBlock) {
-    transaction.set(
-      stateRef,
-      {
-        network: "BNB Smart Chain",
-        chainId: CHAIN_ID,
-        lastScannedBlock: needsInitialization
-          ? toBlock
-          : Math.max(currentBlock, toBlock),
-        initializationStartBlock: needsInitialization
-          ? initial.startBlock
-          : currentData.initializationStartBlock,
-        initializationMode: needsInitialization
-          ? initial.mode
-          : currentData.initializationMode,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-  }
-});
+      const needsInitialization = !currentIsValid;
+
+      if (needsInitialization || toBlock > currentBlock) {
+        transaction.set(
+          stateRef,
+          {
+            network: "BNB Smart Chain",
+            chainId: CHAIN_ID,
+            lastScannedBlock: needsInitialization
+              ? toBlock
+              : Math.max(currentBlock, toBlock),
+            initializationStartBlock: needsInitialization
+              ? initial.startBlock
+              : currentData.initializationStartBlock,
+            initializationMode: needsInitialization
+              ? initial.mode
+              : currentData.initializationMode,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+    });
 
     return Response.json({
       success: true,
@@ -470,12 +523,16 @@ await adminDb.runTransaction(async (transaction) => {
       adaptiveRangeHandling: true,
     });
   } catch (error) {
-    console.error("Erreur surveillance dépôts BNB :", error);
+    console.error(
+      "Erreur surveillance dépôts BNB :",
+      error
+    );
 
     return Response.json(
       {
         success: false,
-        message: "Le moteur de dépôts n'a pas pu terminer son traitement.",
+        message:
+          "Le moteur de dépôts n'a pas pu terminer son traitement.",
       },
       { status: 500 }
     );
