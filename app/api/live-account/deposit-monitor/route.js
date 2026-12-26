@@ -331,7 +331,9 @@ export async function POST(request) {
       process.env.BNB_RPC_URL ||
       "https://bsc-dataseed.binance.org";
 
-    const provider = new JsonRpcProvider(rpcUrl, CHAIN_ID);
+    const provider = new JsonRpcProvider(rpcUrl, CHAIN_ID, {
+  batchMaxCount: 1,
+});
 
     const latestBlock = await provider.getBlockNumber();
     const safeBlock = latestBlock - CONFIRMATIONS + 1;
