@@ -51,6 +51,57 @@ function isAuthorized(request) {
   );
 }
 
+function isRangeLimitError(error) {
+  const message = String(error?.message || error || "").toLowerCase();
+
+  return [
+    "too many",
+    "more than",
+    "response size",
+    "block range",
+    "query returned",
+    "timeout",
+    "timed out",
+    "limit exceeded",
+    "please limit",
+  ].some((term) => message.includes(term));
+}
+
+// Réduit automatiquement les plages si le RPC les refuse.
+async function getLogsSafely(provider, filter, fromBlock, toBlock) {
+  try {
+    return await provider.getLogs({
+      ...filter,
+      fromBlock,
+      toBlock,
+    });
+  } catch (error) {
+    const range = toBlock - fromBlock + 1;
+
+    if (!isRangeLimitError(error) || range <= 1) {
+      throw error;
+    }
+
+    const midpoint = fromBlock + Math.floor((range - 1) / 2);
+
+    const firstHalf = await getLogsSafely(
+      provider,
+      filter,
+      fromBlock,
+      midpoint
+    );
+
+    const secondHalf = await getLogsSafely(
+      provider,
+      filter,
+      midpoint + 1,
+      toBlock
+    );
+
+    return [...firstHalf, ...secondHalf];
+  }
+}
+
 async function creditDeposit(log, token, addressOwners) {
   const parsed = TRANSFER_INTERFACE.parseLog({
     topics: log.topics,
@@ -63,7 +114,6 @@ async function creditDeposit(log, token, addressOwners) {
   if (!owner) return false;
 
   const amountUnits = parsed.args.value;
-
   if (amountUnits <= 0n) return false;
 
   const depositId =
@@ -93,9 +143,7 @@ async function creditDeposit(log, token, addressOwners) {
 
     const account = accountSnapshot.data();
 
-    if (
-      account.depositAddress?.toLowerCase() !== recipient
-    ) {
+    if (account.depositAddress?.toLowerCase() !== recipient) {
       return false;
     }
 
@@ -111,11 +159,7 @@ async function creditDeposit(log, token, addressOwners) {
 
     const nextUnits = previousUnits + amountUnits;
 
-    const amount = formatUnits(
-      amountUnits,
-      token.decimals
-    );
-
+    const amount = formatUnits(amountUnits, token.decimals);
     const updatedBalance = Number(
       formatUnits(nextUnits, token.decimals)
     );
@@ -165,16 +209,14 @@ export async function POST(request) {
       "https://bsc-dataseed.binance.org";
 
     const provider = new JsonRpcProvider(rpcUrl, CHAIN_ID);
-
     const latestBlock = await provider.getBlockNumber();
-
-    const safeBlock =
-      latestBlock - CONFIRMATIONS + 1;
+    const safeBlock = latestBlock - CONFIRMATIONS + 1;
 
     if (safeBlock < 0) {
       return Response.json({
         success: true,
         message: "En attente des premiers blocs.",
+        latestBlock,
       });
     }
 
@@ -206,14 +248,21 @@ export async function POST(request) {
       process.env.BNB_DEPOSIT_START_BLOCK
     );
 
-    const initialStart = Number.isSafeInteger(configuredStart)
-      && configuredStart >= 0
-      ? configuredStart
-      : Math.max(0, safeBlock - 10000);
+    const initialStart =
+      Number.isSafeInteger(configuredStart) && configuredStart >= 0
+        ? configuredStart
+        : Math.max(0, safeBlock - 10000);
 
     const lastScannedBlock = stateSnapshot.exists
       ? Number(stateSnapshot.data().lastScannedBlock)
       : initialStart - 1;
+
+    if (
+      !Number.isSafeInteger(lastScannedBlock) ||
+      lastScannedBlock < -1
+    ) {
+      throw new Error("Curseur de surveillance BNB invalide.");
+    }
 
     const fromBlock = lastScannedBlock + 1;
 
@@ -224,6 +273,8 @@ export async function POST(request) {
         credited: 0,
         lastScannedBlock,
         latestBlock,
+        safeBlock,
+        confirmations: CONFIRMATIONS,
       });
     }
 
@@ -236,16 +287,19 @@ export async function POST(request) {
     let detected = 0;
 
     for (const [contract, token] of Object.entries(TOKENS)) {
-      const logs = await provider.getLogs({
-        address: contract,
+      const logs = await getLogsSafely(
+        provider,
+        {
+          address: contract,
+          topics: [TRANSFER_TOPIC],
+        },
         fromBlock,
-        toBlock,
-        topics: [TRANSFER_TOPIC],
-      });
+        toBlock
+      );
+
+      detected += logs.length;
 
       for (const log of logs) {
-        detected += 1;
-
         const wasCredited = await creditDeposit(
           log,
           token,
@@ -256,6 +310,7 @@ export async function POST(request) {
       }
     }
 
+    // Le curseur avance uniquement après le traitement des deux tokens.
     await adminDb.runTransaction(async (transaction) => {
       const current = await transaction.get(stateRef);
 
@@ -283,8 +338,11 @@ export async function POST(request) {
       fromBlock,
       toBlock,
       latestBlock,
+      safeBlock,
+      confirmations: CONFIRMATIONS,
       detected,
       credited,
+      adaptiveRangeHandling: true,
     });
   } catch (error) {
     console.error("Erreur surveillance dépôts BNB :", error);
