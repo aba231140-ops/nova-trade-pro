@@ -633,6 +633,40 @@ useEffect(() => {
     <p style={mutedStyle}>
       Réseau : BNB Smart Chain · BEP-20 uniquement
     </p>
+        {withdrawalPreview && (
+  <div style={{
+    marginTop: "14px",
+    padding: "14px",
+    border: "1px solid #30415a",
+    borderRadius: "10px",
+    background: "#0b1422",
+  }}>
+    <p style={{ ...mutedStyle, marginTop: 0 }}>
+      RÉCAPITULATIF DU RETRAIT
+    </p>
+
+    <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", margin: "8px 0" }}>
+      <span style={{ color: "#aebbd0" }}>Montant demandé</span>
+      <strong>{withdrawalPreview.amount} {withdrawalAsset}</strong>
+    </div>
+
+    <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", margin: "8px 0" }}>
+      <span style={{ color: "#aebbd0" }}>Commission NOVATRADE (1 %, min. 0,50)</span>
+      <strong style={{ color: "#f6c76b" }}>
+        {withdrawalPreview.fee} {withdrawalAsset}
+      </strong>
+    </div>
+
+    <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "12px", paddingTop: "12px", borderTop: "1px solid #263247" }}>
+      <strong>Vous recevrez</strong>
+      <strong style={{ color: "#69d6a4" }}>
+        {withdrawalPreview.net
+          ? `${withdrawalPreview.net} ${withdrawalAsset}`
+          : "Montant insuffisant"}
+      </strong>
+    </div>
+  </div>
+)}
 
     <button
       type="submit"
