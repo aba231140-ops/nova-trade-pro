@@ -162,15 +162,26 @@ export async function POST(request) {
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      return {
-        existing: false,
-        withdrawal: {
-          id: requestId,
-          ...withdrawal,
-          createdAt: null,
-        },
-      };
-    });
+      
+return {
+  existing: false,
+  withdrawal: {
+    id: requestId,
+    ownerUid: decoded.uid,
+    accountType: "live",
+    asset,
+    amount,
+    amountUnits: amountUnits.toString(),
+    destinationAddress: getAddress(destination),
+    network: "BNB Smart Chain",
+    chainId: CHAIN_ID,
+    standard: "BEP-20",
+    status: "pending_review",
+    execution: "not_submitted",
+    createdAt: null,
+  },
+};
+      
 
     return Response.json({
       success: true,
