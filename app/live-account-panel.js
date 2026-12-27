@@ -178,6 +178,44 @@ async function handleCopyAddress() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     });
+  useEffect(() => {
+  let active = true;
+
+  async function loadWithdrawals() {
+    if (!user) {
+      setWithdrawals([]);
+      setWithdrawalsLoading(false);
+      return;
+    }
+
+    setWithdrawalsLoading(true);
+    setWithdrawalsError("");
+
+    try {
+      const result = await getLiveAccountWithdrawals();
+
+      if (active) {
+        setWithdrawals(result.withdrawals || []);
+      }
+    } catch (err) {
+      if (active) {
+        setWithdrawalsError(
+          err.message || "Impossible de charger les retraits."
+        );
+      }
+    } finally {
+      if (active) {
+        setWithdrawalsLoading(false);
+      }
+    }
+  }
+
+  loadWithdrawals();
+
+  return () => {
+    active = false;
+  };
+}, [user]);
 
   return (
     <section style={{ color: "#e8edf7", padding: "24px 0" }}>
