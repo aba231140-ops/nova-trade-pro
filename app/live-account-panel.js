@@ -464,6 +464,7 @@ async function handleCopyAddress() {
       )}
     </div>
   ))}
+    </div>
     
 <div style={{ ...cardStyle, marginBottom: "16px" }}>
   <h2 style={{ marginTop: 0 }}>Effectuer un retrait</h2>
