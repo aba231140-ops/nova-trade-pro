@@ -59,6 +59,40 @@ async function handleCopyAddress() {
     setAddressError("Copie impossible sur cet appareil.");
   }
 }
+  async function handleWithdrawalSubmit(event) {
+  event.preventDefault();
+
+  setWithdrawalLoading(true);
+  setWithdrawalError("");
+  setWithdrawalMessage("");
+
+  try {
+    const result = await createLiveAccountWithdrawal({
+      asset: withdrawalAsset,
+      amount: withdrawalAmount.trim(),
+      destinationAddress: withdrawalAddress.trim(),
+      requestId: crypto.randomUUID(),
+    });
+
+    setWithdrawalMessage(
+      result.existing
+        ? "Cette demande existe déjà."
+        : "Votre demande de retrait a été enregistrée."
+    );
+
+    setWithdrawalAmount("");
+    setWithdrawalAddress("");
+
+    const history = await getLiveAccountWithdrawals();
+    setWithdrawals(history.withdrawals || []);
+  } catch (err) {
+    setWithdrawalError(
+      err.message || "Impossible d'enregistrer la demande."
+    );
+  } finally {
+    setWithdrawalLoading(false);
+  }
+  }
 
   useEffect(() => {
     let active = true;
