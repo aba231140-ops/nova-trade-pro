@@ -9,6 +9,25 @@ import {
   createLiveAccountWithdrawal,
   getLiveAccountWithdrawals,
 } from "@/lib/live-account";
+function getWithdrawalStatusLabel(status) {
+  switch (status) {
+    case "pending_review":
+      return "En attente de vérification";
+    default:
+      return status || "Statut indisponible";
+  }
+}
+
+function getWithdrawalExecutionLabel(execution) {
+  switch (execution) {
+    case "not_submitted":
+      return "Transaction blockchain non envoyée";
+    default:
+      return execution
+        ? `Exécution : ${execution}`
+        : "État d'exécution indisponible";
+  }
+}
 
 export default function LiveAccountPanel({ user }) {
   const [account, setAccount] = useState(null);
