@@ -167,44 +167,54 @@ async function handleCopyAddress() {
       active = false;
     };
   }, [user]);
-    useEffect(() => {
-    let active = true;
+    
+useEffect(() => {
+  let active = true;
+  let requestInProgress = false;
 
-    async function loadDeposits() {
-      if (!user) {
-        setDeposits([]);
-        setDepositsLoading(false);
-        return;
-      }
-
-      setDepositsLoading(true);
-      setDepositsError("");
-
-      try {
-        const result = await getLiveAccountDeposits();
-
-        if (active) {
-          setDeposits(result.deposits || []);
-        }
-      } catch (err) {
-        if (active) {
-          setDepositsError(
-            err.message || "Impossible de charger l'historique."
-          );
-        }
-      } finally {
-        if (active) {
-          setDepositsLoading(false);
-        }
-      }
+  async function loadDeposits() {
+    if (!user) {
+      setDeposits([]);
+      setDepositsLoading(false);
+      return;
     }
 
-    loadDeposits();
+    if (requestInProgress) return;
+    requestInProgress = true;
 
-    return () => {
-      active = false;
-    };
-  }, [user]);
+    setDepositsError("");
+
+    try {
+      const result = await getLiveAccountDeposits();
+
+      if (active) {
+        setDeposits(result.deposits || []);
+      }
+    } catch (err) {
+      if (active) {
+        setDepositsError(
+          err.message || "Impossible de charger l'historique."
+        );
+      }
+    } finally {
+      requestInProgress = false;
+
+      if (active) {
+        setDepositsLoading(false);
+      }
+    }
+  }
+
+  loadDeposits();
+
+  const interval = setInterval(loadDeposits, 30000);
+
+  return () => {
+    active = false;
+    clearInterval(interval);
+  };
+}, [user]);
+
 
   const balances = account?.balances || {};
 
