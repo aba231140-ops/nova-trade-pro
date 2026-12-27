@@ -8,6 +8,11 @@ export const dynamic = "force-dynamic";
 const ASSETS = ["USDT", "USDC"];
 const CHAIN_ID = 56;
 const DECIMALS = 18;
+const COMMISSION_BPS = 100n;
+const MIN_COMMISSION_UNITS = parseUnits("0.5", DECIMALS);
+const COMMISSION_TREASURY_ADDRESS = getAddress(
+  "0x0980B4d5b7C5a964645fd95644195566e18696bF"
+);
 
 async function authenticate(request) {
   const authorization = request.headers.get("authorization");
@@ -30,6 +35,10 @@ function serializeRequest(doc) {
     id: doc.id,
     asset: data.asset,
     amount: data.amount,
+    feeAmount: data.feeAmount,
+    netAmount: data.netAmount,
+    commissionAddress: data.commissionAddress,
+    commissionStatus: data.commissionStatus,
     destinationAddress: data.destinationAddress,
     network: data.network,
     chainId: data.chainId,
@@ -97,6 +106,27 @@ export async function POST(request) {
       return jsonError("Le montant doit être supérieur à zéro.");
     }
 
+    const proportionalFeeUnits =
+      (amountUnits * COMMISSION_BPS) / 10000n;
+
+    const feeUnits =
+      proportionalFeeUnits > MIN_COMMISSION_UNITS
+        ? proportionalFeeUnits
+        : MIN_COMMISSION_UNITS;
+
+    const netAmountUnits = amountUnits - feeUnits;
+
+    if (netAmountUnits <= 0n) {
+      return jsonError(
+        "Le montant doit être supérieur à la commission minimale de 0,50."
+      );
+    }
+
+    const amount = formatUnits(amountUnits, DECIMALS);
+    const feeAmount = formatUnits(feeUnits, DECIMALS);
+    const netAmount = formatUnits(netAmountUnits, DECIMALS);
+    const normalizedDestination = getAddress(destination);
+
     const accountRef = adminDb.collection("liveAccounts").doc(decoded.uid);
     const withdrawalRef = accountRef.collection("withdrawals").doc(requestId);
 
@@ -138,7 +168,6 @@ export async function POST(request) {
       }
 
       const nextReserved = reservedUnits + amountUnits;
-      const amount = formatUnits(amountUnits, DECIMALS);
 
       const withdrawal = {
         ownerUid: decoded.uid,
@@ -146,7 +175,14 @@ export async function POST(request) {
         asset,
         amount,
         amountUnits: amountUnits.toString(),
-        destinationAddress: getAddress(destination),
+        feeAmount,
+        feeUnits: feeUnits.toString(),
+        netAmount,
+        netAmountUnits: netAmountUnits.toString(),
+        commissionRateBps: Number(COMMISSION_BPS),
+        commissionAddress: COMMISSION_TREASURY_ADDRESS,
+        commissionStatus: "pending_transfer",
+        destinationAddress: normalizedDestination,
         network: "BNB Smart Chain",
         chainId: CHAIN_ID,
         standard: "BEP-20",
@@ -157,32 +193,21 @@ export async function POST(request) {
       };
 
       transaction.create(withdrawalRef, withdrawal);
+
       transaction.update(accountRef, {
         [`withdrawalReservedUnits.${asset}`]: nextReserved.toString(),
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      
-return {
-  existing: false,
-  withdrawal: {
-    id: requestId,
-    ownerUid: decoded.uid,
-    accountType: "live",
-    asset,
-    amount,
-    amountUnits: amountUnits.toString(),
-    destinationAddress: getAddress(destination),
-    network: "BNB Smart Chain",
-    chainId: CHAIN_ID,
-    standard: "BEP-20",
-    status: "pending_review",
-    execution: "not_submitted",
-    createdAt: null,
-  },
-};
-      });
-      
+      return {
+        existing: false,
+        withdrawal: {
+          id: requestId,
+          ...withdrawal,
+          createdAt: null,
+        },
+      };
+    });
 
     return Response.json({
       success: true,
@@ -210,3 +235,4 @@ return {
     return jsonError("Impossible d'enregistrer la demande de retrait.", 500);
   }
 }
+
