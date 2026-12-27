@@ -17,6 +17,14 @@ function getWithdrawalStatusLabel(status) {
       return status || "Statut indisponible";
   }
 }
+function getDepositStatusLabel(status) {
+  switch (status) {
+    case "credited":
+      return "Dépôt crédité";
+    default:
+      return status || "Statut indisponible";
+  }
+}
 
 function getWithdrawalExecutionLabel(execution) {
   switch (execution) {
