@@ -605,37 +605,6 @@ async function handleCopyAddress() {
 </div>
 
 
-          <div style={cardStyle}>
-            <h2 style={{ marginTop: 0 }}>Autorisations du compte</h2>
-
-            <p style={mutedStyle}>
-              Ces fonctions restent désactivées pendant la configuration
-              et la validation de l'infrastructure Live.
-            </p>
-
-            {[
-              ["Trading réel", permissions.trading],
-              ["Dépôts", permissions.deposits],
-              ["Retraits", permissions.withdrawals]
-            ].map(([label, enabled]) => (
-              <div key={label} style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: "12px",
-                padding: "14px 0",
-                borderTop: "1px solid #263247"
-              }}>
-                <span>{label}</span>
-
-                <span style={{
-                  color: enabled ? "#69d6a4" : "#f0b65e",
-                  fontWeight: 600
-                }}>
-                  {enabled ? "Activé" : "Désactivé"}
-                </span>
-              </div>
-            ))}
-          </div>
 
           <div style={{
             ...cardStyle,
