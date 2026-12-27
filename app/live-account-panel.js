@@ -63,17 +63,25 @@ async function handleCopyAddress() {
   async function handleWithdrawalSubmit(event) {
   event.preventDefault();
 
+  if (withdrawalLoading) return;
+
   setWithdrawalLoading(true);
   setWithdrawalError("");
   setWithdrawalMessage("");
 
   try {
+    if (!withdrawalRequestIdRef.current) {
+      withdrawalRequestIdRef.current = crypto.randomUUID();
+    }
+
     const result = await createLiveAccountWithdrawal({
       asset: withdrawalAsset,
       amount: withdrawalAmount.trim(),
       destinationAddress: withdrawalAddress.trim(),
-      requestId: crypto.randomUUID(),
+      requestId: withdrawalRequestIdRef.current,
     });
+
+    withdrawalRequestIdRef.current = null;
 
     setWithdrawalMessage(
       result.existing
