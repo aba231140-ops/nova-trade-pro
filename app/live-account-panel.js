@@ -611,14 +611,33 @@ async function handleCopyAddress() {
             : "Date en cours d'enregistrement"}
         </p>
 
-        <p style={{
-          color: "#f0b65e",
-          fontSize: "12px",
-        }}>
-          {withdrawal.status === "pending_review"
-            ? "En attente de vérification"
-            : withdrawal.status}
-        </p>
+        <div style={{
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "8px",
+  alignItems: "center",
+  marginTop: "12px",
+}}>
+  <span style={{
+    display: "inline-block",
+    padding: "7px 11px",
+    borderRadius: "20px",
+    background: "#49391d",
+    color: "#f6c76b",
+    fontSize: "12px",
+    fontWeight: 700,
+  }}>
+    {getWithdrawalStatusLabel(withdrawal.status)}
+  </span>
+</div>
+
+<p style={{
+  color: "#8d9bb5",
+  fontSize: "12px",
+  marginTop: "8px",
+}}>
+  {getWithdrawalExecutionLabel(withdrawal.execution)}
+</p>
 
         <p style={{
           color: "#8d9bb5",
