@@ -464,6 +464,145 @@ async function handleCopyAddress() {
       )}
     </div>
   ))}
+    
+<div style={{ ...cardStyle, marginBottom: "16px" }}>
+  <h2 style={{ marginTop: 0 }}>Effectuer un retrait</h2>
+
+  <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
+    Demandez un retrait de vos USDT ou USDC vers une adresse BNB Chain.
+  </p>
+
+  <form onSubmit={handleWithdrawalSubmit}>
+    <label style={fieldLabelStyle}>Actif à retirer</label>
+    <select
+      value={withdrawalAsset}
+      onChange={(event) => setWithdrawalAsset(event.target.value)}
+      style={fieldStyle}
+    >
+      <option value="USDT">USDT</option>
+      <option value="USDC">USDC</option>
+    </select>
+
+    <label style={fieldLabelStyle}>Montant</label>
+    <input
+      type="number"
+      min="0.000000000000000001"
+      step="0.000000000000000001"
+      value={withdrawalAmount}
+      onChange={(event) => setWithdrawalAmount(event.target.value)}
+      placeholder="Exemple : 25"
+      required
+      style={fieldStyle}
+    />
+
+    <label style={fieldLabelStyle}>Adresse de destination BNB Chain</label>
+    <input
+      type="text"
+      value={withdrawalAddress}
+      onChange={(event) => setWithdrawalAddress(event.target.value)}
+      placeholder="0x..."
+      required
+      style={fieldStyle}
+    />
+
+    <p style={mutedStyle}>
+      Réseau : BNB Smart Chain · BEP-20 uniquement
+    </p>
+
+    <button
+      type="submit"
+      disabled={withdrawalLoading}
+      style={{
+        ...buttonStyle,
+        marginTop: "12px",
+        opacity: withdrawalLoading ? 0.6 : 1,
+      }}
+    >
+      {withdrawalLoading
+        ? "Enregistrement..."
+        : "Envoyer la demande de retrait"}
+    </button>
+  </form>
+
+  {withdrawalMessage && (
+    <p style={{ color: "#69d6a4", marginTop: "12px" }}>
+      {withdrawalMessage}
+    </p>
+  )}
+
+  {withdrawalError && (
+    <p style={{ color: "#ffb4b4", marginTop: "12px" }}>
+      {withdrawalError}
+    </p>
+  )}
+</div>
+
+<div style={{ ...cardStyle, marginBottom: "16px" }}>
+  <h2 style={{ marginTop: 0 }}>Historique des retraits</h2>
+
+  {withdrawalsLoading && (
+    <p style={mutedStyle}>Chargement des demandes...</p>
+  )}
+
+  {withdrawalsError && (
+    <p style={{ color: "#ffb4b4" }}>{withdrawalsError}</p>
+  )}
+
+  {!withdrawalsLoading &&
+    !withdrawalsError &&
+    withdrawals.length === 0 && (
+      <p style={{ color: "#8d9bb5" }}>
+        Aucune demande de retrait pour le moment.
+      </p>
+    )}
+
+  {!withdrawalsLoading &&
+    withdrawals.map((withdrawal) => (
+      <div
+        key={withdrawal.id}
+        style={{
+          padding: "14px 0",
+          borderTop: "1px solid #263247",
+        }}
+      >
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "8px",
+        }}>
+          <strong>{withdrawal.asset}</strong>
+          <strong>
+            {formatBalance(withdrawal.amount)} {withdrawal.asset}
+          </strong>
+        </div>
+
+        <p style={mutedStyle}>
+          {withdrawal.createdAt
+            ? new Date(withdrawal.createdAt).toLocaleString("fr-FR")
+            : "Date en cours d'enregistrement"}
+        </p>
+
+        <p style={{
+          color: "#f0b65e",
+          fontSize: "12px",
+        }}>
+          {withdrawal.status === "pending_review"
+            ? "En attente de vérification"
+            : withdrawal.status}
+        </p>
+
+        <p style={{
+          color: "#8d9bb5",
+          fontSize: "12px",
+          overflowWrap: "anywhere",
+        }}>
+          Destination : {withdrawal.destinationAddress}
+        </p>
+      </div>
+    ))}
+</div>
+
 </div>
 
 
