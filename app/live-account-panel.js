@@ -478,14 +478,48 @@ useEffect(() => {
           : "Date indisponible"}
       </p>
 
-      <p style={{
-        color: deposit.status === "credited" ? "#69d6a4" : "#f0b65e",
-        fontSize: "12px"
-      }}>
-        {deposit.status === "credited"
-          ? "Crédité"
-          : deposit.status || "En attente"}
-      </p>
+      <div style={{
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "8px",
+  alignItems: "center",
+  marginTop: "12px",
+}}>
+  <span style={{
+    display: "inline-block",
+    padding: "7px 11px",
+    borderRadius: "20px",
+    background: deposit.status === "credited"
+      ? "#153b30"
+      : "#49391d",
+    color: deposit.status === "credited"
+      ? "#69d6a4"
+      : "#f6c76b",
+    fontSize: "12px",
+    fontWeight: 700,
+  }}>
+    {getDepositStatusLabel(deposit.status)}
+  </span>
+</div>
+
+{deposit.status === "credited" && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+    marginTop: "8px",
+  }}>
+    Confirmation réseau : seuil de 15 confirmations atteint.
+  </p>
+)}
+
+{deposit.blockNumber && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+  }}>
+    Bloc blockchain : {deposit.blockNumber}
+  </p>
+)}
 
       {deposit.transactionHash && (
         <a
