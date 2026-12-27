@@ -170,7 +170,6 @@ async function handleCopyAddress() {
     };
   }, [user]);
 
-  const permissions = account?.permissions || {};
   const balances = account?.balances || {};
 
   const formatBalance = (value) =>
