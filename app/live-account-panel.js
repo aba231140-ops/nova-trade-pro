@@ -263,6 +263,7 @@ useEffect(() => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     });
+  const withdrawalPreview = calculateWithdrawalPreview(withdrawalAmount);
   
 useEffect(() => {
   let active = true;
