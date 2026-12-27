@@ -694,3 +694,23 @@ const buttonStyle = {
   cursor: "pointer",
   opacity: 1
 };
+
+const fieldLabelStyle = {
+  display: "block",
+  marginTop: "16px",
+  marginBottom: "8px",
+  color: "#aebbd0",
+  fontSize: "13px",
+};
+
+const fieldStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "14px",
+  border: "1px solid #30415a",
+  borderRadius: "10px",
+  background: "#0b1422",
+  color: "#e8edf7",
+  fontSize: "14px",
+};
+
