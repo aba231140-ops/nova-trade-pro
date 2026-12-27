@@ -1,0 +1,8 @@
+
+name = "nova-trade-withdrawal-engine"
+main = "workers/withdrawal/index.js"
+compatibility_date = "2026-12-27"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
