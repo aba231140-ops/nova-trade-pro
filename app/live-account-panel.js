@@ -205,7 +205,8 @@ async function handleCopyAddress() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     });
-  useEffect(() => {
+  
+useEffect(() => {
   let active = true;
 
   async function loadWithdrawals() {
@@ -215,7 +216,6 @@ async function handleCopyAddress() {
       return;
     }
 
-    setWithdrawalsLoading(true);
     setWithdrawalsError("");
 
     try {
@@ -239,10 +239,14 @@ async function handleCopyAddress() {
 
   loadWithdrawals();
 
+  const interval = setInterval(loadWithdrawals, 30000);
+
   return () => {
     active = false;
+    clearInterval(interval);
   };
 }, [user]);
+
 
   return (
     <section style={{ color: "#e8edf7", padding: "24px 0" }}>
