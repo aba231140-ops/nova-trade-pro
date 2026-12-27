@@ -9,6 +9,46 @@ import {
   createLiveAccountWithdrawal,
   getLiveAccountWithdrawals,
 } from "@/lib/live-account";
+
+const TOKEN_UNITS = 10n ** 18n;
+const MIN_WITHDRAWAL_FEE_UNITS = TOKEN_UNITS / 2n;
+
+function parseTokenUnits(value) {
+  const text = String(value || "").trim();
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(text)) return null;
+
+  const [whole, fraction = ""] = text.split(".");
+  return BigInt(whole) * TOKEN_UNITS +
+    BigInt((fraction + "0".repeat(18)).slice(0, 18));
+}
+
+function formatTokenUnits(units) {
+  const whole = units / TOKEN_UNITS;
+  const fraction = (units % TOKEN_UNITS)
+    .toString()
+    .padStart(18, "0")
+    .replace(/0+$/, "");
+
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}
+
+function calculateWithdrawalPreview(value) {
+  const amountUnits = parseTokenUnits(value);
+  if (amountUnits === null || amountUnits <= 0n) return null;
+
+  const proportionalFee = (amountUnits * 100n) / 10000n;
+  const feeUnits = proportionalFee > MIN_WITHDRAWAL_FEE_UNITS
+    ? proportionalFee
+    : MIN_WITHDRAWAL_FEE_UNITS;
+  const netUnits = amountUnits - feeUnits;
+
+  return {
+    amount: formatTokenUnits(amountUnits),
+    fee: formatTokenUnits(feeUnits),
+    net: netUnits > 0n ? formatTokenUnits(netUnits) : null,
+  };
+}
+
 function getWithdrawalStatusLabel(status) {
   switch (status) {
     case "pending_review":
