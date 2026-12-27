@@ -604,8 +604,6 @@ async function handleCopyAddress() {
     ))}
 </div>
 
-</div>
-
 
           <div style={cardStyle}>
             <h2 style={{ marginTop: 0 }}>Autorisations du compte</h2>
