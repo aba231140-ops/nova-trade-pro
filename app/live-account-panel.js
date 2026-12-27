@@ -17,6 +17,7 @@ export default function LiveAccountPanel({ user }) {
   const [withdrawals, setWithdrawals] = useState([]);
 const [withdrawalsLoading, setWithdrawalsLoading] = useState(true);
 const [withdrawalsError, setWithdrawalsError] = useState("");
+  const withdrawalRequestIdRef = useRef(null);
 
 const [withdrawalAsset, setWithdrawalAsset] = useState("USDT");
 const [withdrawalAmount, setWithdrawalAmount] = useState("");
