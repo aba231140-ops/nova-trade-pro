@@ -6,3 +6,10 @@ compatibility_flags = ["nodejs_compat"]
 
 [observability]
 enabled = true
+[[durable_objects.bindings]]
+name = "WITHDRAWAL_STATE"
+class_name = "WithdrawalState"
+
+[[migrations]]
+tag = "v1-withdrawal-state"
+new_sqlite_classes = ["WithdrawalState"]
