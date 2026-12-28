@@ -391,6 +391,22 @@ setLoadError("");
               marginTop: 20,
               flexWrap: "wrap",
             }}>
+                                <button
+                style={{
+                  ...styles.button,
+                  background: "#245a83",
+                  color: "#fff",
+                }}
+                disabled={
+                  processingId !== null ||
+                  preflightProcessingId !== null
+                }
+                onClick={() => handlePreflight(item)}
+              >
+                {preflightProcessingId === `${item.uid}-${item.id}`
+                  ? "Préparation..."
+                  : "Préparer"}
+              </button>
               <button
                 style={{
                   ...styles.button,
