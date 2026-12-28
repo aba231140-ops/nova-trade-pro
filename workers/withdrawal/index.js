@@ -698,23 +698,24 @@ await onProgress({
 });
 
     const netReceipt = await netTx.wait(1);
-    await onProgress({
+
+if (!netReceipt || netReceipt.status !== 1) {
+  return json({
+    ok: false,
+    stage: "net_transfer",
+    fundingTxHash,
+    netTransferTxHash,
+    error: "NET_TRANSFER_FAILED"
+  }, 502);
+}
+
+await onProgress({
   status: "net_transfer_confirmed",
   stage: "net_transfer",
   fundingTxHash,
   netTransferTxHash,
-  netTransferBlockNumber: netReceipt?.blockNumber || null
+  netTransferBlockNumber: netReceipt.blockNumber
 });
-
-    if (!netReceipt || netReceipt.status !== 1) {
-      return json({
-        ok: false,
-        stage: "net_transfer",
-        fundingTxHash,
-        netTransferTxHash,
-        error: "NET_TRANSFER_FAILED"
-      }, 502);
-    }
 
     // 3. Le wallet client verse la commission à la même trésorerie.
     const commissionTx = await clientWallet.sendTransaction({
