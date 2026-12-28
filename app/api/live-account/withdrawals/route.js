@@ -151,8 +151,25 @@ export async function POST(request) {
 
       const account = accountSnapshot.data();
 
-      if (account.accountType !== "live") {
+            if (account.accountType !== "live") {
         throw new Error("INVALID_ACCOUNT_TYPE");
+      }
+
+      if (
+        typeof account.depositAddress !== "string" ||
+        !isAddress(account.depositAddress) ||
+        !Number.isSafeInteger(account.depositAddressIndex) ||
+        account.depositAddressIndex < 0 ||
+        account.depositAddressIndex >= 0x80000000
+      ) {
+        throw new Error("DEPOSIT_SOURCE_NOT_CONFIGURED");
+      }
+
+      const sourceAddress = getAddress(account.depositAddress);
+      const sourceAddressIndex = account.depositAddressIndex;
+
+      if (sourceAddress === normalizedDestination) {
+        throw new Error("DESTINATION_EQUALS_SOURCE");
       }
 
       const balanceUnits = account.balanceUnits?.[asset] !== undefined
