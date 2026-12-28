@@ -461,32 +461,109 @@ setLoadError("");
                 );
               }
 
-              const result = check.data;
-
               return (
-                <div style={{ marginTop: 16, ...styles.card }}>
-                  <strong style={{ color: "#55d6a5" }}>
-                    CONTRÔLE PRÉALABLE
-                  </strong>
+  <div style={{ marginTop: 16, ...styles.card }}>
+    <strong style={{ color: "#55d6a5" }}>
+      CONTRÔLE PRÉALABLE VALIDÉ
+    </strong>
 
-                  <p style={styles.muted}>
-                    Statut : {result.status || "Non renseigné"}
-                  </p>
+    <p style={styles.muted}>
+      Statut : {result.status}
+    </p>
 
-                  <p style={styles.muted}>
-                    Lecture seule : {String(result.readOnly)}
-                  </p>
+    <p style={styles.muted}>
+      Réseau : BNB Smart Chain · Chain ID {result.chainId}
+    </p>
 
-                  <p style={styles.muted}>
-                    Transaction envoyée : {String(result.transactionsBroadcast)}
-                  </p>
+    <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
+      <div>
+        <div style={styles.muted}>Actif</div>
+        <div style={styles.value}>{result.asset}</div>
+      </div>
 
-                  <p style={{ color: "#55d6a5", fontSize: 12 }}>
-                    Aucun transfert n'a été déclenché par cette préparation.
-                  </p>
-                </div>
-              );
-            })()}
+      <div>
+        <div style={styles.muted}>Solde disponible du portefeuille source</div>
+        <div style={styles.value}>
+          {formatTokenUnits(result.tokenBalanceUnits)} {result.asset}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Montant brut</div>
+        <div style={styles.value}>
+          {formatTokenUnits(result.amountUnits)} {result.asset}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Montant net à envoyer</div>
+        <div style={styles.value}>
+          {formatTokenUnits(result.netAmountUnits)} {result.asset}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Commission</div>
+        <div style={styles.value}>
+          {formatTokenUnits(result.commissionUnits)} {result.asset}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Estimation gas transfert net</div>
+        <div style={styles.value}>
+          {result.estimatedGas.netTransfer}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Estimation gas commission</div>
+        <div style={styles.value}>
+          {result.estimatedGas.commissionTransfer}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Prix du gas (Wei)</div>
+        <div style={styles.value}>
+          {result.estimatedGas.gasPriceWei}
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Financement BNB estimé</div>
+        <div style={styles.value}>
+          {result.estimatedGas.treasuryFundingBNB} BNB
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>BNB requis dans la trésorerie</div>
+        <div style={styles.value}>
+          {result.estimatedGas.treasuryRequiredBNB} BNB
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>BNB disponibles dans la trésorerie</div>
+        <div style={styles.value}>
+          {result.estimatedGas.treasuryAvailableBNB} BNB
+        </div>
+      </div>
+
+      <div>
+        <div style={styles.muted}>Adresse de destination</div>
+        <div style={{ ...styles.value, fontSize: 11 }}>
+          {result.destinationAddress}
+        </div>
+      </div>
+    </div>
+
+    <p style={{ color: "#55d6a5", fontSize: 12, marginTop: 16 }}>
+      Lecture seule confirmée. Aucune transaction envoyée.
+    </p>
+  </div>
+);
 
           </article>
         ))
