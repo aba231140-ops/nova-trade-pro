@@ -689,6 +689,12 @@ async function executeWithdrawal(
     });
 
     netTransferTxHash = netTx.hash;
+    await onProgress({
+  status: "net_transfer_submitted",
+  stage: "net_transfer",
+  fundingTxHash,
+  netTransferTxHash
+});
 
     const netReceipt = await netTx.wait(1);
 
