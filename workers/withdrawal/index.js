@@ -664,6 +664,12 @@ async function executeWithdrawal(
 });
 
     const fundingReceipt = await fundingTx.wait(1);
+    await onProgress({
+  status: "funding_confirmed",
+  stage: "gas_funding",
+  fundingTxHash,
+  fundingBlockNumber: fundingReceipt?.blockNumber || null
+});
 
     if (!fundingReceipt || fundingReceipt.status !== 1) {
       return json({
