@@ -207,6 +207,38 @@ async function handleCopyAddress() {
       active = false;
     };
   }, [user]);
+  
+  // Actualiser les soldes sans relancer le chargement de la page.
+  useEffect(() => {
+    let active = true;
+    let requestInProgress = false;
+
+    async function refreshAccountBalances() {
+      if (!user || requestInProgress) return;
+
+      requestInProgress = true;
+
+      try {
+        const result = await getLiveAccountState();
+
+        if (active) {
+          setAccount(result.account);
+        }
+      } catch {
+        // Conserver le dernier solde connu si l'actualisation échoue.
+      } finally {
+        requestInProgress = false;
+      }
+    }
+
+    const interval = setInterval(refreshAccountBalances, 30000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [user]);
+
     
 useEffect(() => {
   let active = true;
