@@ -96,6 +96,37 @@ const [marketSources, setMarketSources] = useState({});
 
     return () => unsubscribe();
   }, []);
+    // Vérification du rôle administrateur
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdmin() {
+      if (!user) {
+        if (active) setIsAdmin(false);
+        return;
+      }
+
+      try {
+        const tokenResult = await user.getIdTokenResult(true);
+
+        if (active) {
+          setIsAdmin(tokenResult.claims.admin === true);
+        }
+      } catch (error) {
+        console.error("Erreur de vérification administrateur :", error);
+
+        if (active) {
+          setIsAdmin(false);
+        }
+      }
+    }
+
+    checkAdmin();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Abonnement unique aux cours publics Firestore
   useEffect(() => {
