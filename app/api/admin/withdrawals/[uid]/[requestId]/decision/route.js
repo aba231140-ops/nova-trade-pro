@@ -166,6 +166,12 @@ export async function POST(request, context) {
     if (error.message === "WITHDRAWAL_ALREADY_DECIDED") {
       return jsonError("Cette demande a déjà fait l'objet d'une décision.", 409);
     }
+        if (error.message === "WITHDRAWAL_PREFLIGHT_REQUIRED") {
+      return jsonError(
+        "Veuillez préparer à nouveau ce retrait avant de l'approuver.",
+        409
+      );
+        }
 
     if (error.message === "WITHDRAWAL_OWNERSHIP_INVALID") {
       return jsonError("La demande ne correspond pas au compte indiqué.", 409);
