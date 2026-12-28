@@ -729,6 +729,11 @@ async function handleEmailUpdate(event) {
           <ActivityPanel user={user} />
         </div>
       )}
+      {activePage === "admin" && isAdmin && (
+        <div className="dashboard">
+          <AdminPanel user={user} />
+        </div>
+      )}
       </section>
     </main>
   );
