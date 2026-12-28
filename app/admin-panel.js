@@ -38,7 +38,8 @@ export default function AdminPanel({ user }) {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
   const [message, setMessage] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+const [loadError, setLoadError] = useState("");
+const [isAdmin, setIsAdmin] = useState(false);
 
   const loadWithdrawals = useCallback(async () => {
     if (!user) {
