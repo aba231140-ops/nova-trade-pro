@@ -69,6 +69,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePage, setActivePage] = useState("dashboard");
   const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [profileName, setProfileName] = useState("");
