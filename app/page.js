@@ -295,6 +295,17 @@ async function handleEmailUpdate(event) {
   >
     <Wallet size={19} /> Live Account
   </button>
+      {isAdmin && (
+    <button
+      className={`nav-link ${activePage === "admin" ? "active" : ""}`}
+      onClick={() => {
+        setActivePage("admin");
+        setMenuOpen(false);
+      }}
+    >
+      <ShieldCheck size={19} /> Administration
+    </button>
+  )}
 </nav>
     
 
