@@ -736,16 +736,25 @@ await onProgress({
 
     const commissionReceipt = await commissionTx.wait(1);
 
-    if (!commissionReceipt || commissionReceipt.status !== 1) {
-      return json({
-        ok: false,
-        stage: "commission_transfer",
-        fundingTxHash,
-        netTransferTxHash,
-        commissionTxHash,
-        error: "COMMISSION_TRANSFER_FAILED"
-      }, 502);
-    }
+if (!commissionReceipt || commissionReceipt.status !== 1) {
+  return json({
+    ok: false,
+    stage: "commission_transfer",
+    fundingTxHash,
+    netTransferTxHash,
+    commissionTxHash,
+    error: "COMMISSION_TRANSFER_FAILED"
+  }, 502);
+}
+
+await onProgress({
+  status: "commission_confirmed",
+  stage: "commission_transfer",
+  fundingTxHash,
+  netTransferTxHash,
+  commissionTxHash,
+  commissionBlockNumber: commissionReceipt.blockNumber
+});
 
     return json({
       ok: true,
