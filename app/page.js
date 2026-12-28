@@ -31,6 +31,7 @@ import TradingPanel from "./trading-panel";
 import PortfolioPanel from "./portfolio-panel";
 import ActivityPanel from "./activity-panel";
 import LiveAccountPanel from "./live-account-panel";
+import AdminPanel from "./admin-panel";
 import { subscribeToMarketPrices } from "@/lib/trading";
 
 
