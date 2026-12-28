@@ -71,9 +71,7 @@ export async function POST(request, context) {
       return jsonError("Correspondance du compte invalide.", 409);
     }
 
-    if (
-      !["pending_review", "approved"].includes(withdrawal.status)
-    ) {
+    if (withdrawal.status !== "pending_review") {
       return jsonError(
         "Cette demande ne peut pas être préparée dans son état actuel.",
         409
