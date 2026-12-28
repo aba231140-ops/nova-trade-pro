@@ -672,26 +672,83 @@ export class WithdrawalState {
     this.env = env;
   }
 
+  async createPayloadFingerprint(body) {
+    const canonicalPayload = {
+      requestId: String(body?.requestId || ""),
+      asset: String(body?.asset || "").toUpperCase(),
+      index: Number(body?.index),
+      amountUnits: String(body?.amountUnits || ""),
+      feeUnits: String(body?.feeUnits || ""),
+      sourceAddress: String(body?.sourceAddress || "").toLowerCase(),
+      destinationAddress: String(body?.destinationAddress || "").toLowerCase()
+    };
+
+    const encoded = new TextEncoder().encode(
+      JSON.stringify(canonicalPayload)
+    );
+
+    const digest = await crypto.subtle.digest("SHA-256", encoded);
+
+    return Array.from(new Uint8Array(digest))
+      .map(byte => byte.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
   async fetch(request) {
     if (request.method !== "POST") {
       return json({ ok: false, error: "NOT_FOUND" }, 404);
     }
 
     const body = await request.json().catch(() => null);
-    const requestId = String(body?.requestId || "");
+
+    if (!body || typeof body !== "object") {
+      return json({ ok: false, error: "INVALID_JSON" }, 400);
+    }
+
+    const requestId = String(body.requestId || "");
 
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
       return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
+    }
+
+    let payloadHash;
+
+    try {
+      payloadHash = await this.createPayloadFingerprint(body);
+    } catch {
+      return json({ ok: false, error: "FINGERPRINT_FAILED" }, 500);
     }
 
     return this.state.blockConcurrencyWhile(async () => {
       const saved = await this.state.storage.get("execution");
 
       if (saved) {
-        if (saved.status === "completed" || saved.status === "failed") {
+        if (!saved.payloadHash) {
+          return json({
+            ok: false,
+            requestId,
+            error: "REQUEST_ID_ALREADY_USED_LEGACY_STATE",
+            status: "reconciliation_required"
+          }, 409);
+        }
+
+        if (saved.payloadHash !== payloadHash) {
+          return json({
+            ok: false,
+            requestId,
+            error: "REQUEST_ID_PAYLOAD_MISMATCH"
+          }, 409);
+        }
+
+        if (
+          saved.status === "completed" ||
+          saved.status === "failed"
+        ) {
           return new Response(saved.body, {
             status: saved.httpStatus,
-            headers: { "content-type": "application/json" }
+            headers: {
+              "content-type": "application/json"
+            }
           });
         }
 
@@ -705,6 +762,7 @@ export class WithdrawalState {
 
       await this.state.storage.put("execution", {
         requestId,
+        payloadHash,
         status: "started",
         startedAt: new Date().toISOString()
       });
@@ -721,13 +779,18 @@ export class WithdrawalState {
           }
         );
 
-        response = await executeWithdrawal(internalRequest, this.env);
+        response = await executeWithdrawal(
+          internalRequest,
+          this.env
+        );
       } catch (error) {
         response = json({
           ok: false,
           requestId,
           status: "reconciliation_required",
-          error: String(error?.message || "EXECUTION_INTERRUPTED")
+          error: String(
+            error?.message || "EXECUTION_INTERRUPTED"
+          )
         }, 502);
       }
 
@@ -735,6 +798,7 @@ export class WithdrawalState {
 
       await this.state.storage.put("execution", {
         requestId,
+        payloadHash,
         status: response.ok ? "completed" : "failed",
         httpStatus: response.status,
         body: responseBody,
@@ -743,9 +807,10 @@ export class WithdrawalState {
 
       return new Response(responseBody, {
         status: response.status,
-        headers: { "content-type": "application/json" }
+        headers: {
+          "content-type": "application/json"
+        }
       });
     });
   }
 }
-
