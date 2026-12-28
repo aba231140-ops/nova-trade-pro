@@ -33,6 +33,24 @@ function formatDate(value) {
   return new Date(value).toLocaleString("fr-FR");
 }
 
+function formatTokenUnits(value) {
+  if (value === undefined || value === null) return "—";
+
+  try {
+    const units = BigInt(value);
+    const divisor = 10n ** 18n;
+    const whole = units / divisor;
+    const fraction = (units % divisor)
+      .toString()
+      .padStart(18, "0")
+      .slice(0, 6);
+
+    return `${whole}.${fraction}`;
+  } catch {
+    return "—";
+  }
+}
+
 export default function AdminPanel({ user }) {
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
