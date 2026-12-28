@@ -111,6 +111,73 @@ setLoadError("");
   useEffect(() => {
     loadWithdrawals();
   }, [loadWithdrawals]);
+  async function handlePreflight(withdrawal) {
+  const key = `${withdrawal.uid}-${withdrawal.id}`;
+
+  setPreflightProcessingId(key);
+  setMessage("");
+
+  setPreflightById((current) => ({
+    ...current,
+    [key]: { loading: true, data: null, error: "" },
+  }));
+
+  try {
+    const token = await user.getIdToken();
+
+    const response = await fetch(
+      `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/preflight`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      const details = data.preflight?.error;
+      throw new Error(
+        details || data.message || "Préparation impossible."
+      );
+    }
+
+    if (
+      data.readOnly !== true ||
+      data.transactionsBroadcast !== false ||
+      data.preflight?.readOnly !== true ||
+      data.preflight?.transactionsBroadcast !== false
+    ) {
+      throw new Error(
+        "Le contrôle en lecture seule n'a pas été confirmé."
+      );
+    }
+
+    setPreflightById((current) => ({
+      ...current,
+      [key]: {
+        loading: false,
+        data: data.preflight,
+        error: "",
+      },
+    }));
+  } catch (error) {
+    setPreflightById((current) => ({
+      ...current,
+      [key]: {
+        loading: false,
+        data: null,
+        error: error.message || "Erreur de préparation.",
+      },
+    }));
+  } finally {
+    setPreflightProcessingId(null);
+  }
+  }
 
   async function handleDecision(withdrawal, decision) {
     const action = decision === "approve" ? "approuver" : "rejeter";
