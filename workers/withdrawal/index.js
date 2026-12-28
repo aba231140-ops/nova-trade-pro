@@ -735,19 +735,18 @@ await onProgress({
 });
 
     // 2. Le wallet client envoie le montant net.
-    const netTx = await clientWallet.sendTransaction({
-      to: tokenAddress,
-      data: netData,
-      gasLimit: netGasEstimate * GAS_BUFFER_BPS / 10000n,
-      gasPrice
-    });
-
-    netTransferTxHash = netTx.hash;
-    await onProgress({
-  status: "net_transfer_submitted",
+    const netTx = await signAndBroadcastTransaction({
+  wallet: clientWallet,
+  provider,
+  transaction: {
+    to: tokenAddress,
+    data: netData,
+    gasLimit: netGasEstimate * GAS_BUFFER_BPS / 10000n,
+    gasPrice
+  },
   stage: "net_transfer",
-  fundingTxHash,
-  netTransferTxHash
+  onProgress,
+  hashField: "netTransferTxHash"
 });
 
     const netReceipt = await netTx.wait(1);
