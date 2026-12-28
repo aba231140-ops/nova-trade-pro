@@ -413,7 +413,8 @@ async function handleEmailUpdate(event) {
         
 {activePage !== "portfolio" &&
  activePage !== "activity" &&
- activePage !== "live" && (
+ activePage !== "live" &&
+ activePage !== "admin" && (
    
   <div className="dashboard">
           <div className="welcome-row">
