@@ -182,6 +182,224 @@ async function gasHealth(env) {
   }
 }
 
+async function preflightWithdrawal(request, env) {
+  if (!authenticate(request, env)) {
+    return json({ ok: false, error: "UNAUTHORIZED" }, 401);
+  }
+
+  if (!env.BNB_ACCOUNT_XPRV) {
+    return json({ ok: false, error: "ACCOUNT_DERIVATION_SECRET_MISSING" }, 503);
+  }
+
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 8192) {
+      return json({ ok: false, error: "REQUEST_TOO_LARGE" }, 413);
+    }
+    body = JSON.parse(raw);
+  } catch {
+    return json({ ok: false, error: "INVALID_JSON" }, 400);
+  }
+
+  let requestId, asset, index, amount, fee;
+  let sourceAddress, destinationAddress;
+
+  try {
+    requestId = String(body.requestId || "");
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      throw new Error("INVALID_REQUEST_ID");
+    }
+
+    asset = String(body.asset || "").toUpperCase();
+    if (!TOKENS[asset]) throw new Error("UNSUPPORTED_ASSET");
+
+    index = body.index;
+    if (!Number.isSafeInteger(index) || index < 0 || index >= HARDENED) {
+      throw new Error("ADDRESS_INDEX_INVALID");
+    }
+
+    if (
+      !/^[1-9]\d*$/.test(String(body.amountUnits || "")) ||
+      !/^[1-9]\d*$/.test(String(body.feeUnits || ""))
+    ) {
+      throw new Error("INVALID_AMOUNT_UNITS");
+    }
+
+    amount = BigInt(body.amountUnits);
+    fee = BigInt(body.feeUnits);
+
+    if (amount <= 0n || fee <= 0n || fee >= amount) {
+      throw new Error("INVALID_WITHDRAWAL_AMOUNT");
+    }
+
+    if (fee !== expectedCommission(amount)) {
+      throw new Error("INVALID_COMMISSION");
+    }
+
+    sourceAddress = getAddress(body.sourceAddress || "");
+    destinationAddress = getAddress(body.destinationAddress || "");
+
+    if (sourceAddress === destinationAddress) {
+      throw new Error("DESTINATION_EQUALS_SOURCE");
+    }
+
+    if (sourceAddress === TREASURY_ADDRESS) {
+      throw new Error("SOURCE_EQUALS_TREASURY");
+    }
+  } catch (error) {
+    return json({
+      ok: false,
+      status: "preparation_refused",
+      error: String(error?.message || "INVALID_REQUEST")
+    }, 400);
+  }
+
+  try {
+    const provider = await getProvider(env);
+    const derivedWallet = deriveWallet(env.BNB_ACCOUNT_XPRV, index);
+
+    if (getAddress(derivedWallet.address) !== sourceAddress) {
+      return json({
+        ok: false,
+        status: "preparation_refused",
+        requestId,
+        error: "SOURCE_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    const tokenAddress = TOKENS[asset];
+
+    if (await provider.getCode(tokenAddress) === "0x") {
+      return json({
+        ok: false,
+        status: "preparation_refused",
+        requestId,
+        error: "TOKEN_CONTRACT_NOT_FOUND"
+      }, 503);
+    }
+
+    const balanceData = TOKEN_INTERFACE.encodeFunctionData(
+      "balanceOf",
+      [sourceAddress]
+    );
+
+    const rawBalance = await provider.call({
+      to: tokenAddress,
+      data: balanceData
+    });
+
+    const [tokenBalance] = TOKEN_INTERFACE.decodeFunctionResult(
+      "balanceOf",
+      rawBalance
+    );
+
+    if (tokenBalance < amount) {
+      return json({
+        ok: false,
+        status: "preparation_refused",
+        requestId,
+        error: "INSUFFICIENT_TOKEN_BALANCE",
+        requiredTokenUnits: amount.toString(),
+        availableTokenUnits: tokenBalance.toString()
+      }, 409);
+    }
+
+    const netAmount = amount - fee;
+
+    const netData = TOKEN_INTERFACE.encodeFunctionData(
+      "transfer",
+      [destinationAddress, netAmount]
+    );
+
+    const commissionData = TOKEN_INTERFACE.encodeFunctionData(
+      "transfer",
+      [TREASURY_ADDRESS, fee]
+    );
+
+    const [
+      netGasEstimate,
+      commissionGasEstimate,
+      feeData,
+      treasuryBalance
+    ] = await Promise.all([
+      provider.estimateGas({
+        from: sourceAddress,
+        to: tokenAddress,
+        data: netData
+      }),
+      provider.estimateGas({
+        from: sourceAddress,
+        to: tokenAddress,
+        data: commissionData
+      }),
+      provider.getFeeData(),
+      provider.getBalance(TREASURY_ADDRESS)
+    ]);
+
+    if (!feeData.gasPrice) {
+      throw new Error("GAS_PRICE_UNAVAILABLE");
+    }
+
+    const gasPrice = feeData.gasPrice;
+
+    const clientGasLimit =
+      ((netGasEstimate + commissionGasEstimate) * GAS_BUFFER_BPS) / 10000n;
+
+    const fundingAmount =
+      (clientGasLimit * gasPrice) + EXTRA_GAS_BUFFER;
+
+    const requiredTreasuryBalance =
+      fundingAmount + (21000n * gasPrice);
+
+    if (treasuryBalance < requiredTreasuryBalance) {
+      return json({
+        ok: false,
+        status: "preparation_refused",
+        requestId,
+        error: "TREASURY_BNB_BALANCE_INSUFFICIENT",
+        requiredBNB: formatEther(requiredTreasuryBalance),
+        availableBNB: formatEther(treasuryBalance)
+      }, 409);
+    }
+
+    return json({
+      ok: true,
+      status: "preparation_validated",
+      requestId,
+      chainId: CHAIN_ID,
+      asset,
+      sourceAddress,
+      destinationAddress,
+      treasuryAddress: TREASURY_ADDRESS,
+      amountUnits: amount.toString(),
+      netAmountUnits: netAmount.toString(),
+      commissionUnits: fee.toString(),
+      tokenBalanceUnits: tokenBalance.toString(),
+      estimatedGas: {
+        netTransfer: netGasEstimate.toString(),
+        commissionTransfer: commissionGasEstimate.toString(),
+        gasPriceWei: gasPrice.toString(),
+        treasuryFundingBNB: formatEther(fundingAmount),
+        treasuryRequiredBNB: formatEther(requiredTreasuryBalance),
+        treasuryAvailableBNB: formatEther(treasuryBalance)
+      },
+      readOnly: true,
+      transactionsBroadcast: false
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      status: "preparation_refused",
+      requestId,
+      error: String(
+        error?.message || "WITHDRAWAL_PREFLIGHT_FAILED"
+      ).slice(0, 180)
+    }, 502);
+  }
+}
+
+
 async function executeWithdrawal(request, env) {
   if (!authenticate(request, env)) {
     return json({
