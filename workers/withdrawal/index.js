@@ -715,6 +715,7 @@ async function executeWithdrawal(
   onProgress,
   hashField: "fundingTxHash"
 });
+        fundingTxHash = fundingTx.hash;
 
     const fundingReceipt = await fundingTx.wait(1);
 
