@@ -430,7 +430,10 @@ setLoadError("");
                   color: "#fff",
                   opacity: processingId === item.id ? 0.6 : 1,
                 }}
-                disabled={processingId !== null}
+                disabled={
+  processingId !== null ||
+  preflightProcessingId !== null
+}
                 onClick={() => handleDecision(item, "reject")}
               >
                 Rejeter
