@@ -48,7 +48,8 @@ const [isAdmin, setIsAdmin] = useState(false);
     }
 
     setLoading(true);
-    setMessage("");
+setMessage("");
+setLoadError("");
 
     try {
       const token = await user.getIdToken(true);
