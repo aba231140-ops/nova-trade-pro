@@ -1008,9 +1008,18 @@ export class WithdrawalState {
         );
 
         response = await executeWithdrawal(
-          internalRequest,
-          this.env
-        );
+  internalRequest,
+  this.env,
+  async (progress) => {
+    const current = await this.state.storage.get("execution");
+
+    await this.state.storage.put("execution", {
+      ...current,
+      ...progress,
+      updatedAt: new Date().toISOString()
+    });
+  }
+);
       } catch (error) {
         response = json({
           ok: false,
