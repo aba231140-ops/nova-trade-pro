@@ -664,21 +664,22 @@ async function executeWithdrawal(
 });
 
     const fundingReceipt = await fundingTx.wait(1);
-    await onProgress({
+
+if (!fundingReceipt || fundingReceipt.status !== 1) {
+  return json({
+    ok: false,
+    stage: "gas_funding",
+    fundingTxHash,
+    error: "GAS_FUNDING_FAILED"
+  }, 502);
+}
+
+await onProgress({
   status: "funding_confirmed",
   stage: "gas_funding",
   fundingTxHash,
-  fundingBlockNumber: fundingReceipt?.blockNumber || null
+  fundingBlockNumber: fundingReceipt.blockNumber
 });
-
-    if (!fundingReceipt || fundingReceipt.status !== 1) {
-      return json({
-        ok: false,
-        stage: "gas_funding",
-        fundingTxHash,
-        error: "GAS_FUNDING_FAILED"
-      }, 502);
-    }
 
     // 2. Le wallet client envoie le montant net.
     const netTx = await clientWallet.sendTransaction({
