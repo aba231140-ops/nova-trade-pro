@@ -400,7 +400,11 @@ async function preflightWithdrawal(request, env) {
 }
 
 
-async function executeWithdrawal(request, env) {
+async function executeWithdrawal(
+  request,
+  env,
+  onProgress = async () => {}
+) {
   if (!authenticate(request, env)) {
     return json({
       ok: false,
