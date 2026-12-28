@@ -133,6 +133,17 @@ export async function POST(request, context) {
         { status: workerResponse.status || 502 }
       );
     }
+        await withdrawalRef.update({
+      preflightStatus: "validated",
+      preflightValidatedAt: FieldValue.serverTimestamp(),
+      preflightAsset: withdrawal.asset,
+      preflightAmountUnits: withdrawal.amountUnits,
+      preflightFeeUnits: withdrawal.feeUnits,
+      preflightSourceAddress: withdrawal.sourceAddress,
+      preflightDestinationAddress: withdrawal.destinationAddress,
+      preflightSourceAddressIndex: withdrawal.sourceAddressIndex,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
 
     return Response.json({
       success: true,
