@@ -134,6 +134,58 @@ async function getProvider(env) {
 
   return provider;
 }
+async function signAndBroadcastTransaction({
+  wallet,
+  provider,
+  transaction,
+  stage,
+  onProgress,
+  hashField
+}) {
+  const network = await provider.getNetwork();
+
+  const nonce = transaction.nonce !== undefined
+    ? transaction.nonce
+    : await wallet.getNonce("pending");
+
+  const rawTransaction = await wallet.signTransaction({
+    ...transaction,
+    nonce,
+    chainId: Number(network.chainId)
+  });
+
+  const transactionHash = keccak256(rawTransaction);
+
+  // Enregistrer la transaction signée AVANT sa diffusion.
+  await onProgress({
+    status: `${stage}_signed`,
+    stage,
+    [hashField]: transactionHash,
+    pendingSignedTransaction: rawTransaction,
+    pendingTransactionHash: transactionHash
+  });
+
+  const response = await provider.broadcastTransaction(
+    rawTransaction
+  );
+
+  if (
+    response.hash.toLowerCase() !==
+    transactionHash.toLowerCase()
+  ) {
+    throw new Error("SIGNED_TRANSACTION_HASH_MISMATCH");
+  }
+
+  await onProgress({
+    status: `${stage}_submitted`,
+    stage,
+    [hashField]: transactionHash,
+    pendingSignedTransaction: rawTransaction,
+    pendingTransactionHash: transactionHash
+  });
+
+  return response;
+}
 
 async function gasHealth(env) {
   if (!env.BNB_GAS_TREASURY_PRIVATE_KEY) {
