@@ -724,6 +724,13 @@ async function executeWithdrawal(
     });
 
     commissionTxHash = commissionTx.hash;
+    await onProgress({
+  status: "commission_submitted",
+  stage: "commission_transfer",
+  fundingTxHash,
+  netTransferTxHash,
+  commissionTxHash
+});
 
     const commissionReceipt = await commissionTx.wait(1);
 
