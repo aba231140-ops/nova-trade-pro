@@ -697,6 +697,13 @@ async function executeWithdrawal(
 });
 
     const netReceipt = await netTx.wait(1);
+    await onProgress({
+  status: "net_transfer_confirmed",
+  stage: "net_transfer",
+  fundingTxHash,
+  netTransferTxHash,
+  netTransferBlockNumber: netReceipt?.blockNumber || null
+});
 
     if (!netReceipt || netReceipt.status !== 1) {
       return json({
