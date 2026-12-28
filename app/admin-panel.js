@@ -80,7 +80,9 @@ setLoadError("");
       setLoadError("");setLoadError("");
     } catch (error) {
       console.error("Admin withdrawals:", error);
-      setMessage(error.message || "Impossible de charger les demandes.");
+      setLoadError(
+  error.message || "Impossible de charger les demandes."
+);
     } finally {
       setLoading(false);
     }
