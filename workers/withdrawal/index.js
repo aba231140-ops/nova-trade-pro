@@ -789,6 +789,7 @@ await onProgress({
   onProgress,
   hashField: "commissionTxHash"
 });
+        commissionTxHash = commissionTx.hash;
 
     const commissionReceipt = await commissionTx.wait(1);
 
