@@ -566,11 +566,12 @@ setLoadError("");
       </div>
     </div>
 
-    <p style={{ color: "#55d6a5", fontSize: 12, marginTop: 16 }}>
+        <p style={{ color: "#55d6a5", fontSize: 12, marginTop: 16 }}>
       Lecture seule confirmée. Aucune transaction envoyée.
     </p>
   </div>
 );
+            })()}
 
           </article>
         ))
