@@ -87,6 +87,82 @@ export default {
         chainId: CHAIN_ID
       });
     }
+        if (
+      request.method === "POST" &&
+      url.pathname === "/v1/gas/health"
+    ) {
+      const configuredSecret = env.WITHDRAWAL_WORKER_SECRET;
+      const suppliedSecret =
+        request.headers.get("authorization") || "";
+
+      if (
+        !configuredSecret ||
+        !constantTimeEqual(
+          suppliedSecret,
+          `Bearer ${configuredSecret}`
+        )
+      ) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      if (!env.BNB_GAS_TREASURY_PRIVATE_KEY) {
+        return json({
+          ok: false,
+          error: "GAS_TREASURY_KEY_MISSING"
+        }, 503);
+      }
+
+      try {
+        const provider = new JsonRpcProvider(
+          env.BNB_RPC_URL ||
+            "https://bsc-dataseed.binance.org",
+          CHAIN_ID,
+          { batchMaxCount: 1 }
+        );
+
+        const network = await provider.getNetwork();
+
+        if (Number(network.chainId) !== CHAIN_ID) {
+          return json({
+            ok: false,
+            error: "RPC_CHAIN_MISMATCH"
+          }, 503);
+        }
+
+        const treasuryWallet = new Wallet(
+          env.BNB_GAS_TREASURY_PRIVATE_KEY,
+          provider
+        );
+
+        const [balance, feeData] = await Promise.all([
+          provider.getBalance(treasuryWallet.address),
+          provider.getFeeData()
+        ]);
+
+        return json({
+          ok: true,
+          mode: "gas-treasury-check",
+          chainId: CHAIN_ID,
+          treasuryAddress: treasuryWallet.address,
+          balanceWei: balance.toString(),
+          balanceBNB: formatEther(balance),
+          gasPriceWei:
+            feeData.gasPrice?.toString() || null
+        });
+
+      } catch (error) {
+        return json({
+          ok: false,
+          error: "GAS_TREASURY_CHECK_FAILED",
+          detail: String(
+            error?.message || "Unknown error"
+          ).slice(0, 180)
+        }, 502);
+      }
+        }
 
     if (
       request.method !== "POST" ||
