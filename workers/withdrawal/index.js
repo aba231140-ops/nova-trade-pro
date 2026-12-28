@@ -776,6 +776,12 @@ export default {
 
       return gasHealth(env);
     }
+        if (
+      request.method === "POST" &&
+      url.pathname === "/v1/withdrawals/preflight"
+    ) {
+      return preflightWithdrawal(request, env);
+        }
 
     if (
   request.method === "POST" &&
