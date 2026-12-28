@@ -1075,14 +1075,29 @@ export class WithdrawalState {
 
       const responseBody = await response.text();
 
-      await this.state.storage.put("execution", {
-        requestId,
-        payloadHash,
-        status: response.ok ? "completed" : "failed",
-        httpStatus: response.status,
-        body: responseBody,
-        finishedAt: new Date().toISOString()
-      });
+let finalStatus = response.ok ? "completed" : "failed";
+
+try {
+  const parsedBody = JSON.parse(responseBody);
+
+  if (parsedBody?.status === "reconciliation_required") {
+    finalStatus = "reconciliation_required";
+  }
+} catch {
+  // Le corps reste conservé même s'il n'est pas du JSON valide.
+}
+
+const latestExecution = await this.state.storage.get("execution");
+
+await this.state.storage.put("execution", {
+  ...latestExecution,
+  requestId,
+  payloadHash,
+  status: finalStatus,
+  httpStatus: response.status,
+  body: responseBody,
+  finishedAt: new Date().toISOString()
+});
 
       return new Response(responseBody, {
         status: response.status,
