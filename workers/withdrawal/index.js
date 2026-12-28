@@ -732,7 +732,9 @@ await onProgress({
   status: "funding_confirmed",
   stage: "gas_funding",
   fundingTxHash,
-  fundingBlockNumber: fundingReceipt.blockNumber
+  fundingBlockNumber: fundingReceipt.blockNumber,
+  pendingSignedTransaction: null,
+  pendingTransactionHash: null
 });
 
     // 2. Le wallet client envoie le montant net.
