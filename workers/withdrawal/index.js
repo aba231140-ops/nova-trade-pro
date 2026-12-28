@@ -702,18 +702,18 @@ async function executeWithdrawal(
     }
 
     // 1. La trésorerie finance le gas du wallet client.
-    const fundingTx = await treasuryWallet.sendTransaction({
-      to: sourceAddress,
-      value: fundingAmount,
-      gasLimit: 21000n,
-      gasPrice
-    });
-
-    fundingTxHash = fundingTx.hash;
-    await onProgress({
-  status: "funding_submitted",
+    const fundingTx = await signAndBroadcastTransaction({
+  wallet: treasuryWallet,
+  provider,
+  transaction: {
+    to: sourceAddress,
+    value: fundingAmount,
+    gasLimit: 21000n,
+    gasPrice
+  },
   stage: "gas_funding",
-  fundingTxHash
+  onProgress,
+  hashField: "fundingTxHash"
 });
 
     const fundingReceipt = await fundingTx.wait(1);
