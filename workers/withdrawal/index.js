@@ -751,6 +751,7 @@ await onProgress({
   onProgress,
   hashField: "netTransferTxHash"
 });
+        netTransferTxHash = netTx.hash;
 
     const netReceipt = await netTx.wait(1);
 
