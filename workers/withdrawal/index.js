@@ -666,4 +666,86 @@ export default {
     }, 404);
   }
 };
+export class WithdrawalState {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return json({ ok: false, error: "NOT_FOUND" }, 404);
+    }
+
+    const body = await request.json().catch(() => null);
+    const requestId = String(body?.requestId || "");
+
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
+    }
+
+    return this.state.blockConcurrencyWhile(async () => {
+      const saved = await this.state.storage.get("execution");
+
+      if (saved) {
+        if (saved.status === "completed" || saved.status === "failed") {
+          return new Response(saved.body, {
+            status: saved.httpStatus,
+            headers: { "content-type": "application/json" }
+          });
+        }
+
+        return json({
+          ok: false,
+          requestId,
+          status: "reconciliation_required",
+          error: "REQUEST_ALREADY_STARTED_NO_AUTOMATIC_RETRY"
+        }, 409);
+      }
+
+      await this.state.storage.put("execution", {
+        requestId,
+        status: "started",
+        startedAt: new Date().toISOString()
+      });
+
+      let response;
+
+      try {
+        const internalRequest = new Request(
+          "https://withdrawal-engine.internal/v1/withdrawals/execute",
+          {
+            method: "POST",
+            headers: request.headers,
+            body: JSON.stringify(body)
+          }
+        );
+
+        response = await executeWithdrawal(internalRequest, this.env);
+      } catch (error) {
+        response = json({
+          ok: false,
+          requestId,
+          status: "reconciliation_required",
+          error: String(error?.message || "EXECUTION_INTERRUPTED")
+        }, 502);
+      }
+
+      const responseBody = await response.text();
+
+      await this.state.storage.put("execution", {
+        requestId,
+        status: response.ok ? "completed" : "failed",
+        httpStatus: response.status,
+        body: responseBody,
+        finishedAt: new Date().toISOString()
+      });
+
+      return new Response(responseBody, {
+        status: response.status,
+        headers: { "content-type": "application/json" }
+      });
+    });
+  }
+}
 
