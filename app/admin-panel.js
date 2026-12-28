@@ -197,6 +197,24 @@ setLoadError("");
           {message}
         </div>
       )}
+        {loadError && (
+  <div style={styles.card}>
+    <p style={{ color: "#ff8585", fontSize: 13 }}>
+      Erreur de chargement : {loadError}
+    </p>
+    <button
+      style={{
+        ...styles.button,
+        background: "#263b5b",
+        color: "#fff",
+        marginTop: 12,
+      }}
+      onClick={loadWithdrawals}
+    >
+      Réessayer
+    </button>
+  </div>
+)}
 
       <h2 style={{ fontSize: 17, margin: "24px 0 14px" }}>
         Demandes à examiner
