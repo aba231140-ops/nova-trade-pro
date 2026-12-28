@@ -1148,6 +1148,10 @@ try {
 
 const latestExecution = await this.state.storage.get("execution");
 
+if (latestExecution?.pendingSignedTransaction) {
+  finalStatus = "reconciliation_required";
+}
+
 await this.state.storage.put("execution", {
   ...latestExecution,
   requestId,
