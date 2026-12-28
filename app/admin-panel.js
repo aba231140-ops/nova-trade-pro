@@ -183,7 +183,7 @@ setLoadError("");
           <div>
             <div style={styles.muted}>Demandes en attente</div>
             <div style={{ fontSize: 30, fontWeight: 800, marginTop: 6 }}>
-              {withdrawals.length}
+              {loadError ? "—" : withdrawals.length}
             </div>
           </div>
           <div style={{ color: "#55d6a5", fontSize: 12, alignSelf: "center" }}>
