@@ -560,10 +560,38 @@ export default {
     }
 
     if (
-      request.method === "POST" &&
-      url.pathname === "/v1/withdrawals/execute"
-    ) {
-      return executeWithdrawal(request, env);
+  request.method === "POST" &&
+  url.pathname === "/v1/withdrawals/execute"
+) {
+  if (!authenticate(request, env)) {
+    return json({ ok: false, error: "UNAUTHORIZED" }, 401);
+  }
+
+  let body;
+  try {
+    body = await request.clone().json();
+  } catch {
+    return json({ ok: false, error: "INVALID_JSON" }, 400);
+  }
+
+  const requestId = String(body?.requestId || "");
+
+  if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+    return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
+  }
+
+  if (!env.WITHDRAWAL_STATE) {
+    return json({ ok: false, error: "DURABLE_STATE_NOT_CONFIGURED" }, 503);
+  }
+
+  const id = env.WITHDRAWAL_STATE.idFromName(requestId);
+  const stub = env.WITHDRAWAL_STATE.get(id);
+
+  return stub.fetch("https://withdrawal-state.internal/execute", {
+    method: "POST",
+    headers: request.headers,
+    body: JSON.stringify(body)
+  });
     }
 
     if (
