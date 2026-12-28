@@ -770,7 +770,9 @@ await onProgress({
   stage: "net_transfer",
   fundingTxHash,
   netTransferTxHash,
-  netTransferBlockNumber: netReceipt.blockNumber
+  netTransferBlockNumber: netReceipt.blockNumber,
+  pendingSignedTransaction: null,
+  pendingTransactionHash: null
 });
 
     // 3. Le wallet client verse la commission à la même trésorerie.
