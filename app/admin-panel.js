@@ -1,0 +1,314 @@
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+const styles = {
+  page: { color: "#e8edf7", width: "100%" },
+  heading: { marginBottom: 24 },
+  eyebrow: { color: "#8b9bb8", fontSize: 11, letterSpacing: 2 },
+  title: { fontSize: 26, fontWeight: 800, margin: "8px 0" },
+  subtitle: { color: "#8b9bb8", fontSize: 13 },
+  card: {
+    background: "rgba(18, 27, 45, .88)",
+    border: "1px solid rgba(120, 150, 190, .16)",
+    borderRadius: 14,
+    padding: 18,
+    marginBottom: 14,
+  },
+  button: {
+    border: 0,
+    borderRadius: 8,
+    padding: "11px 16px",
+    fontWeight: 700,
+    cursor: "pointer",
+    fontSize: 12,
+  },
+  muted: { color: "#91a0b8", fontSize: 12 },
+  value: { color: "#f3f6fc", fontWeight: 700, overflowWrap: "anywhere" },
+};
+
+function formatDate(value) {
+  if (!value) return "Date indisponible";
+  return new Date(value).toLocaleString("fr-FR");
+}
+
+export default function AdminPanel({ user }) {
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState(null);
+  const [message, setMessage] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const loadWithdrawals = useCallback(async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const token = await user.getIdToken(true);
+      const tokenResult = await user.getIdTokenResult();
+
+      if (tokenResult.claims.admin !== true) {
+        setIsAdmin(false);
+        setWithdrawals([]);
+        return;
+      }
+
+      setIsAdmin(true);
+
+      const response = await fetch("/api/admin/withdrawals", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Chargement impossible.");
+      }
+
+      setWithdrawals(data.withdrawals || []);
+    } catch (error) {
+      console.error("Admin withdrawals:", error);
+      setMessage(error.message || "Impossible de charger les demandes.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadWithdrawals();
+  }, [loadWithdrawals]);
+
+  async function handleDecision(withdrawal, decision) {
+    const action = decision === "approve" ? "approuver" : "rejeter";
+
+    if (!window.confirm(`Confirmer la décision : ${action} ce retrait ?`)) {
+      return;
+    }
+
+    setProcessingId(withdrawal.id);
+    setMessage("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/decision`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ decision }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Décision impossible.");
+      }
+
+      setMessage(
+        decision === "approve"
+          ? "Retrait approuvé. L'exécution reste une étape séparée."
+          : "Retrait rejeté. La réservation du solde a été libérée."
+      );
+
+      await loadWithdrawals();
+    } catch (error) {
+      setMessage(error.message || "Une erreur est survenue.");
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
+  if (!user) {
+    return (
+      <div style={styles.card}>
+        <h2>Administration</h2>
+        <p style={styles.muted}>Connectez-vous pour accéder à cet espace.</p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div style={styles.card}>
+        <h2>Administration</h2>
+        <p style={styles.muted}>Chargement des demandes de retrait...</p>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div style={styles.card}>
+        <h2>Accès non autorisé</h2>
+        <p style={styles.muted}>
+          Ce compte ne possède pas les droits administrateur.
+          Déconnectez-vous puis reconnectez-vous si votre rôle vient
+          d'être attribué.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <section style={styles.page}>
+      <header style={styles.heading}>
+        <div style={styles.eyebrow}>NOVATRADE PRO · CONTROL CENTER</div>
+        <h1 style={styles.title}>Administration</h1>
+        <p style={styles.subtitle}>
+          Gestion et validation des demandes de retrait Live Account.
+        </p>
+      </header>
+
+      <div style={styles.card}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+          <div>
+            <div style={styles.muted}>Demandes en attente</div>
+            <div style={{ fontSize: 30, fontWeight: 800, marginTop: 6 }}>
+              {withdrawals.length}
+            </div>
+          </div>
+          <div style={{ color: "#55d6a5", fontSize: 12, alignSelf: "center" }}>
+            ● ADMINISTRATEUR
+          </div>
+        </div>
+      </div>
+
+      {message && (
+        <div style={{ ...styles.card, fontSize: 13, lineHeight: 1.6 }}>
+          {message}
+        </div>
+      )}
+
+      <h2 style={{ fontSize: 17, margin: "24px 0 14px" }}>
+        Demandes à examiner
+      </h2>
+
+      {withdrawals.length === 0 ? (
+        <div style={styles.card}>
+          <p style={styles.muted}>
+            Aucune demande de retrait en attente pour le moment.
+          </p>
+        </div>
+      ) : (
+        withdrawals.map((item) => (
+          <article key={`${item.uid}-${item.id}`} style={styles.card}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              gap: 10,
+              flexWrap: "wrap",
+              marginBottom: 18,
+            }}>
+              <strong style={{ fontSize: 17 }}>
+                {item.asset} · {item.amount}
+              </strong>
+              <span style={{
+                color: "#f4bd65",
+                fontSize: 11,
+                fontWeight: 700,
+              }}>
+                EN ATTENTE
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gap: 13 }}>
+              <div>
+                <div style={styles.muted}>Montant demandé</div>
+                <div style={styles.value}>{item.amount} {item.asset}</div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Commission (1 % minimum 0,50)</div>
+                <div style={styles.value}>{item.feeAmount} {item.asset}</div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Montant net prévu</div>
+                <div style={styles.value}>{item.netAmount} {item.asset}</div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Adresse de destination</div>
+                <div style={{ ...styles.value, fontSize: 12 }}>
+                  {item.destinationAddress}
+                </div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Adresse source</div>
+                <div style={{ ...styles.value, fontSize: 12 }}>
+                  {item.sourceAddress || "Non renseignée"}
+                </div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Réseau</div>
+                <div style={styles.value}>
+                  {item.network || "BNB Smart Chain"}
+                </div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Date de demande</div>
+                <div style={styles.value}>{formatDate(item.createdAt)}</div>
+              </div>
+
+              <div>
+                <div style={styles.muted}>Identifiant utilisateur</div>
+                <div style={{ ...styles.value, fontSize: 11 }}>
+                  {item.uid}
+                </div>
+              </div>
+            </div>
+
+            <div style={{
+              display: "flex",
+              gap: 10,
+              marginTop: 20,
+              flexWrap: "wrap",
+            }}>
+              <button
+                style={{
+                  ...styles.button,
+                  background: "#167b59",
+                  color: "#fff",
+                  opacity: processingId === item.id ? 0.6 : 1,
+                }}
+                disabled={processingId !== null}
+                onClick={() => handleDecision(item, "approve")}
+              >
+                {processingId === item.id ? "Traitement..." : "Approuver"}
+              </button>
+
+              <button
+                style={{
+                  ...styles.button,
+                  background: "#713b48",
+                  color: "#fff",
+                  opacity: processingId === item.id ? 0.6 : 1,
+                }}
+                disabled={processingId !== null}
+                onClick={() => handleDecision(item, "reject")}
+              >
+                Rejeter
+              </button>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}
