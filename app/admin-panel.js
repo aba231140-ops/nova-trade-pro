@@ -432,7 +432,62 @@ setLoadError("");
               >
                 Rejeter
               </button>
-            </div>
+                        </div>
+
+            {(() => {
+              const key = `${item.uid}-${item.id}`;
+              const check = preflightById[key];
+
+              if (!check) return null;
+
+              if (check.loading) {
+                return (
+                  <div style={{ marginTop: 16, ...styles.card }}>
+                    <p style={styles.muted}>
+                      Vérification en cours...
+                    </p>
+                  </div>
+                );
+              }
+
+              if (check.error) {
+                return (
+                  <div style={{ marginTop: 16, ...styles.card }}>
+                    <strong style={{ color: "#ff8585" }}>
+                      Préparation non validée
+                    </strong>
+                    <p style={styles.muted}>{check.error}</p>
+                  </div>
+                );
+              }
+
+              const result = check.data;
+
+              return (
+                <div style={{ marginTop: 16, ...styles.card }}>
+                  <strong style={{ color: "#55d6a5" }}>
+                    CONTRÔLE PRÉALABLE
+                  </strong>
+
+                  <p style={styles.muted}>
+                    Statut : {result.status || "Non renseigné"}
+                  </p>
+
+                  <p style={styles.muted}>
+                    Lecture seule : {String(result.readOnly)}
+                  </p>
+
+                  <p style={styles.muted}>
+                    Transaction envoyée : {String(result.transactionsBroadcast)}
+                  </p>
+
+                  <p style={{ color: "#55d6a5", fontSize: 12 }}>
+                    Aucun transfert n'a été déclenché par cette préparation.
+                  </p>
+                </div>
+              );
+            })()}
+
           </article>
         ))
       )}
