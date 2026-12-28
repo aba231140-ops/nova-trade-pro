@@ -810,7 +810,9 @@ await onProgress({
   fundingTxHash,
   netTransferTxHash,
   commissionTxHash,
-  commissionBlockNumber: commissionReceipt.blockNumber
+  commissionBlockNumber: commissionReceipt.blockNumber,
+  pendingSignedTransaction: null,
+  pendingTransactionHash: null
 });
 
     return json({
