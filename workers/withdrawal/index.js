@@ -770,20 +770,18 @@ await onProgress({
 });
 
     // 3. Le wallet client verse la commission à la même trésorerie.
-    const commissionTx = await clientWallet.sendTransaction({
-      to: tokenAddress,
-      data: commissionData,
-      gasLimit: commissionGasEstimate * GAS_BUFFER_BPS / 10000n,
-      gasPrice
-    });
-
-    commissionTxHash = commissionTx.hash;
-    await onProgress({
-  status: "commission_submitted",
+    const commissionTx = await signAndBroadcastTransaction({
+  wallet: clientWallet,
+  provider,
+  transaction: {
+    to: tokenAddress,
+    data: commissionData,
+    gasLimit: commissionGasEstimate * GAS_BUFFER_BPS / 10000n,
+    gasPrice
+  },
   stage: "commission_transfer",
-  fundingTxHash,
-  netTransferTxHash,
-  commissionTxHash
+  onProgress,
+  hashField: "commissionTxHash"
 });
 
     const commissionReceipt = await commissionTx.wait(1);
