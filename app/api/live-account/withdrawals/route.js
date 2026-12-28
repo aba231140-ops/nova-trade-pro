@@ -245,8 +245,16 @@ export async function POST(request) {
       return jsonError("Compte Live introuvable.", 404);
     }
 
-    if (error.message === "INVALID_ACCOUNT_TYPE") {
+        if (error.message === "INVALID_ACCOUNT_TYPE") {
       return jsonError("Type de compte invalide.", 400);
+    }
+
+    if (error.message === "DEPOSIT_SOURCE_NOT_CONFIGURED") {
+      return jsonError("Adresse source du compte Live non configurée.", 409);
+    }
+
+    if (error.message === "DESTINATION_EQUALS_SOURCE") {
+      return jsonError("L'adresse de destination doit être différente de l'adresse source.", 400);
     }
 
     if (error.message === "INSUFFICIENT_AVAILABLE_BALANCE") {
