@@ -70,27 +70,6 @@ export async function POST(request, context) {
     ) {
       return jsonError("Correspondance du compte invalide.", 409);
     }
-          if (decision === "approve") {
-        const preflightAt =
-          withdrawal.preflightValidatedAt?.toMillis?.() ?? 0;
-
-        const preflightIsFresh =
-          preflightAt > 0 &&
-          Date.now() - preflightAt <= 5 * 60 * 1000;
-
-        const preflightMatches =
-          withdrawal.preflightStatus === "validated" &&
-          withdrawal.preflightAsset === withdrawal.asset &&
-          withdrawal.preflightAmountUnits === withdrawal.amountUnits &&
-          withdrawal.preflightFeeUnits === withdrawal.feeUnits &&
-          withdrawal.preflightSourceAddress === withdrawal.sourceAddress &&
-          withdrawal.preflightDestinationAddress === withdrawal.destinationAddress &&
-          withdrawal.preflightSourceAddressIndex === withdrawal.sourceAddressIndex;
-
-        if (!preflightIsFresh || !preflightMatches) {
-          throw new Error("WITHDRAWAL_PREFLIGHT_REQUIRED");
-        }
-          }
 
     if (withdrawal.status !== "pending_review") {
       return jsonError(
