@@ -1,1 +1,641 @@
 
+import {
+  HDNodeWallet,
+  getAddress,
+  Wallet,
+  JsonRpcProvider,
+  formatEther,
+  Interface
+} from "ethers";
+
+const HARDENED = 0x80000000;
+const CHAIN_ID = 56;
+
+const TREASURY_ADDRESS = getAddress(
+  "0x0980B4d5b7C5a964645fd95644195566e18696bF"
+);
+
+const TOKENS = {
+  USDT: getAddress(
+    "0x55d398326f99059fF775485246999027B3197955"
+  ),
+  USDC: getAddress(
+    "0x8AC76a51cc950d9822D68b83FE1Ad97B32Cd580"
+  )
+};
+
+const TOKEN_INTERFACE = new Interface([
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function balanceOf(address account) view returns (uint256)"
+]);
+
+const MIN_COMMISSION = 500000000000000000n;
+const GAS_BUFFER_BPS = 12000n;
+const EXTRA_GAS_BUFFER = 20000000000000n;
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8"
+    }
+  });
+}
+
+function constantTimeEqual(a, b) {
+  if (
+    typeof a !== "string" ||
+    typeof b !== "string" ||
+    a.length !== b.length
+  ) return false;
+
+  let diff = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+
+  return diff === 0;
+}
+
+function deriveWallet(xprv, index) {
+  if (
+    typeof xprv !== "string" ||
+    !xprv.startsWith("xprv")
+  ) {
+    throw new Error("XPRV_SECRET_INVALID");
+  }
+
+  if (
+    !Number.isSafeInteger(index) ||
+    index < 0 ||
+    index >= HARDENED
+  ) {
+    throw new Error("ADDRESS_INDEX_INVALID");
+  }
+
+  let accountNode = HDNodeWallet.fromExtendedKey(xprv);
+
+  if (accountNode.depth === 0) {
+    accountNode = accountNode
+      .deriveChild(44 + HARDENED)
+      .deriveChild(60 + HARDENED)
+      .deriveChild(0 + HARDENED);
+  }
+
+  if (
+    accountNode.depth !== 3 ||
+    !accountNode.privateKey
+  ) {
+    throw new Error("XPRV_DEPTH_INVALID");
+  }
+
+  return accountNode
+    .deriveChild(0)
+    .deriveChild(index);
+}
+
+function authenticate(request, env) {
+  const configuredSecret = env.WITHDRAWAL_WORKER_SECRET;
+  const suppliedSecret =
+    request.headers.get("authorization") || "";
+
+  return Boolean(
+    configuredSecret &&
+    constantTimeEqual(
+      suppliedSecret,
+      `Bearer ${configuredSecret}`
+    )
+  );
+}
+
+function expectedCommission(amount) {
+  const proportional = amount / 100n;
+
+  return proportional > MIN_COMMISSION
+    ? proportional
+    : MIN_COMMISSION;
+}
+
+async function getProvider(env) {
+  const provider = new JsonRpcProvider(
+    env.BNB_RPC_URL ||
+      "https://bsc-dataseed.binance.org",
+    CHAIN_ID,
+    { batchMaxCount: 1 }
+  );
+
+  const network = await provider.getNetwork();
+
+  if (Number(network.chainId) !== CHAIN_ID) {
+    throw new Error("RPC_CHAIN_MISMATCH");
+  }
+
+  return provider;
+}
+
+async function gasHealth(env) {
+  if (!env.BNB_GAS_TREASURY_PRIVATE_KEY) {
+    return json({
+      ok: false,
+      error: "GAS_TREASURY_KEY_MISSING"
+    }, 503);
+  }
+
+  try {
+    const provider = await getProvider(env);
+
+    const treasury = new Wallet(
+      env.BNB_GAS_TREASURY_PRIVATE_KEY,
+      provider
+    );
+
+    if (
+      getAddress(treasury.address) !== TREASURY_ADDRESS
+    ) {
+      return json({
+        ok: false,
+        error: "TREASURY_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    const [balance, feeData] = await Promise.all([
+      provider.getBalance(treasury.address),
+      provider.getFeeData()
+    ]);
+
+    return json({
+      ok: true,
+      mode: "gas-treasury-check",
+      chainId: CHAIN_ID,
+      treasuryAddress: treasury.address,
+      balanceWei: balance.toString(),
+      balanceBNB: formatEther(balance),
+      gasPriceWei: feeData.gasPrice?.toString() || null
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      error: "GAS_TREASURY_CHECK_FAILED",
+      detail: String(error?.message || "Unknown error").slice(0, 180)
+    }, 502);
+  }
+}
+
+async function executeWithdrawal(request, env) {
+  if (!authenticate(request, env)) {
+    return json({
+      ok: false,
+      error: "UNAUTHORIZED"
+    }, 401);
+  }
+
+  if (
+    !env.BNB_ACCOUNT_XPRV ||
+    !env.BNB_GAS_TREASURY_PRIVATE_KEY
+  ) {
+    return json({
+      ok: false,
+      error: "WITHDRAWAL_SIGNING_SECRETS_MISSING"
+    }, 503);
+  }
+
+  let body;
+
+  try {
+    const raw = await request.text();
+
+    if (raw.length > 8192) {
+      return json({
+        ok: false,
+        error: "REQUEST_TOO_LARGE"
+      }, 413);
+    }
+
+    body = JSON.parse(raw);
+  } catch {
+    return json({
+      ok: false,
+      error: "INVALID_JSON"
+    }, 400);
+  }
+
+  let amount;
+  let fee;
+  let index;
+  let sourceAddress;
+  let destinationAddress;
+  let asset;
+  let requestId;
+
+  try {
+    requestId = String(body.requestId || "");
+
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      throw new Error("INVALID_REQUEST_ID");
+    }
+
+    asset = String(body.asset || "").toUpperCase();
+
+    if (!TOKENS[asset]) {
+      throw new Error("UNSUPPORTED_ASSET");
+    }
+
+    index = body.index;
+
+    if (
+      !Number.isSafeInteger(index) ||
+      index < 0 ||
+      index >= HARDENED
+    ) {
+      throw new Error("ADDRESS_INDEX_INVALID");
+    }
+
+    if (
+      !/^[1-9]\d*$/.test(String(body.amountUnits || "")) ||
+      !/^[1-9]\d*$/.test(String(body.feeUnits || ""))
+    ) {
+      throw new Error("INVALID_AMOUNT_UNITS");
+    }
+
+    amount = BigInt(body.amountUnits);
+    fee = BigInt(body.feeUnits);
+
+    if (
+      amount <= 0n ||
+      fee <= 0n ||
+      fee >= amount
+    ) {
+      throw new Error("INVALID_WITHDRAWAL_AMOUNT");
+    }
+
+    if (fee !== expectedCommission(amount)) {
+      throw new Error("INVALID_COMMISSION");
+    }
+
+    sourceAddress = getAddress(body.sourceAddress || "");
+    destinationAddress = getAddress(
+      body.destinationAddress || ""
+    );
+
+    if (sourceAddress === destinationAddress) {
+      throw new Error("DESTINATION_EQUALS_SOURCE");
+    }
+
+    if (sourceAddress === TREASURY_ADDRESS) {
+      throw new Error("SOURCE_EQUALS_TREASURY");
+    }
+  } catch (error) {
+    return json({
+      ok: false,
+      error: String(error?.message || "INVALID_REQUEST")
+    }, 400);
+  }
+
+  let fundingTxHash = null;
+  let netTransferTxHash = null;
+  let commissionTxHash = null;
+
+  try {
+    const provider = await getProvider(env);
+
+    const clientWallet = deriveWallet(
+      env.BNB_ACCOUNT_XPRV,
+      index
+    ).connect(provider);
+
+    if (
+      getAddress(clientWallet.address) !== sourceAddress
+    ) {
+      return json({
+        ok: false,
+        error: "SOURCE_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    const treasuryWallet = new Wallet(
+      env.BNB_GAS_TREASURY_PRIVATE_KEY,
+      provider
+    );
+
+    if (
+      getAddress(treasuryWallet.address) !== TREASURY_ADDRESS
+    ) {
+      return json({
+        ok: false,
+        error: "TREASURY_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    const tokenAddress = TOKENS[asset];
+
+    const tokenCode = await provider.getCode(tokenAddress);
+
+    if (tokenCode === "0x") {
+      return json({
+        ok: false,
+        error: "TOKEN_CONTRACT_NOT_FOUND"
+      }, 503);
+    }
+
+    const tokenBalanceData =
+      TOKEN_INTERFACE.encodeFunctionData(
+        "balanceOf",
+        [sourceAddress]
+      );
+
+    const rawTokenBalance = await provider.call({
+      to: tokenAddress,
+      data: tokenBalanceData
+    });
+
+    const [tokenBalance] =
+      TOKEN_INTERFACE.decodeFunctionResult(
+        "balanceOf",
+        rawTokenBalance
+      );
+
+    if (tokenBalance < amount) {
+      return json({
+        ok: false,
+        error: "INSUFFICIENT_TOKEN_BALANCE"
+      }, 400);
+    }
+
+    const netAmount = amount - fee;
+
+    const netData =
+      TOKEN_INTERFACE.encodeFunctionData(
+        "transfer",
+        [destinationAddress, netAmount]
+      );
+
+    const commissionData =
+      TOKEN_INTERFACE.encodeFunctionData(
+        "transfer",
+        [TREASURY_ADDRESS, fee]
+      );
+
+    const [netGasEstimate, commissionGasEstimate, feeData] =
+      await Promise.all([
+        provider.estimateGas({
+          from: sourceAddress,
+          to: tokenAddress,
+          data: netData
+        }),
+        provider.estimateGas({
+          from: sourceAddress,
+          to: tokenAddress,
+          data: commissionData
+        }),
+        provider.getFeeData()
+      ]);
+
+    if (!feeData.gasPrice) {
+      throw new Error("GAS_PRICE_UNAVAILABLE");
+    }
+
+    const gasPrice = feeData.gasPrice;
+
+    const clientGasLimit =
+      (
+        (netGasEstimate + commissionGasEstimate) *
+        GAS_BUFFER_BPS
+      ) / 10000n;
+
+    const fundingAmount =
+      (clientGasLimit * gasPrice) +
+      EXTRA_GAS_BUFFER;
+
+    const treasuryGasCost = 21000n * gasPrice;
+
+    const treasuryBalance =
+      await provider.getBalance(TREASURY_ADDRESS);
+
+    if (
+      treasuryBalance <
+      fundingAmount + treasuryGasCost
+    ) {
+      return json({
+        ok: false,
+        error: "TREASURY_BNB_BALANCE_INSUFFICIENT",
+        requiredBNB: formatEther(
+          fundingAmount + treasuryGasCost
+        ),
+        availableBNB: formatEther(treasuryBalance)
+      }, 409);
+    }
+
+    // 1. La trésorerie finance le gas du wallet client.
+    const fundingTx = await treasuryWallet.sendTransaction({
+      to: sourceAddress,
+      value: fundingAmount,
+      gasLimit: 21000n,
+      gasPrice
+    });
+
+    fundingTxHash = fundingTx.hash;
+
+    const fundingReceipt = await fundingTx.wait(1);
+
+    if (!fundingReceipt || fundingReceipt.status !== 1) {
+      return json({
+        ok: false,
+        stage: "gas_funding",
+        fundingTxHash,
+        error: "GAS_FUNDING_FAILED"
+      }, 502);
+    }
+
+    // 2. Le wallet client envoie le montant net.
+    const netTx = await clientWallet.sendTransaction({
+      to: tokenAddress,
+      data: netData,
+      gasLimit: netGasEstimate * GAS_BUFFER_BPS / 10000n,
+      gasPrice
+    });
+
+    netTransferTxHash = netTx.hash;
+
+    const netReceipt = await netTx.wait(1);
+
+    if (!netReceipt || netReceipt.status !== 1) {
+      return json({
+        ok: false,
+        stage: "net_transfer",
+        fundingTxHash,
+        netTransferTxHash,
+        error: "NET_TRANSFER_FAILED"
+      }, 502);
+    }
+
+    // 3. Le wallet client verse la commission à la même trésorerie.
+    const commissionTx = await clientWallet.sendTransaction({
+      to: tokenAddress,
+      data: commissionData,
+      gasLimit: commissionGasEstimate * GAS_BUFFER_BPS / 10000n,
+      gasPrice
+    });
+
+    commissionTxHash = commissionTx.hash;
+
+    const commissionReceipt = await commissionTx.wait(1);
+
+    if (!commissionReceipt || commissionReceipt.status !== 1) {
+      return json({
+        ok: false,
+        stage: "commission_transfer",
+        fundingTxHash,
+        netTransferTxHash,
+        commissionTxHash,
+        error: "COMMISSION_TRANSFER_FAILED"
+      }, 502);
+    }
+
+    return json({
+      ok: true,
+      requestId,
+      chainId: CHAIN_ID,
+      asset,
+      sourceAddress,
+      destinationAddress,
+      treasuryAddress: TREASURY_ADDRESS,
+      amountUnits: amount.toString(),
+      netAmountUnits: netAmount.toString(),
+      commissionUnits: fee.toString(),
+      fundingTxHash,
+      netTransferTxHash,
+      commissionTxHash,
+      status: "completed"
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      requestId,
+      stage: commissionTxHash
+        ? "commission_submitted"
+        : netTransferTxHash
+          ? "net_transfer_submitted"
+          : fundingTxHash
+            ? "gas_funding_submitted"
+            : "preparation",
+      fundingTxHash,
+      netTransferTxHash,
+      commissionTxHash,
+      error: String(
+        error?.message || "WITHDRAWAL_EXECUTION_FAILED"
+      ).slice(0, 180)
+    }, 502);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (
+      request.method === "GET" &&
+      url.pathname === "/health"
+    ) {
+      return json({
+        ok: true,
+        service: "nova-trade-withdrawal-engine",
+        mode: "withdrawal-engine",
+        chainId: CHAIN_ID
+      });
+    }
+
+    if (
+      request.method === "POST" &&
+      url.pathname === "/v1/gas/health"
+    ) {
+      if (!authenticate(request, env)) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      return gasHealth(env);
+    }
+
+    if (
+      request.method === "POST" &&
+      url.pathname === "/v1/withdrawals/execute"
+    ) {
+      return executeWithdrawal(request, env);
+    }
+
+    if (
+      request.method === "POST" &&
+      url.pathname === "/v1/derive/verify"
+    ) {
+      if (!authenticate(request, env)) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      if (!env.BNB_ACCOUNT_XPRV) {
+        return json({
+          ok: false,
+          error: "WORKER_SECRET_MISSING"
+        }, 503);
+      }
+
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_JSON"
+        }, 400);
+      }
+
+      try {
+        const wallet = deriveWallet(
+          env.BNB_ACCOUNT_XPRV,
+          body?.index
+        );
+
+        const expectedAddress = getAddress(
+          body?.expectedAddress || ""
+        );
+
+        if (wallet.address !== expectedAddress) {
+          return json({
+            ok: false,
+            verified: false,
+            error: "DERIVED_ADDRESS_MISMATCH"
+          }, 409);
+        }
+
+        return json({
+          ok: true,
+          verified: true,
+          chainId: CHAIN_ID,
+          index: body.index,
+          derivationPath:
+            `m/44'/60'/0'/0/${body.index}`,
+          address: wallet.address
+        });
+      } catch (error) {
+        return json({
+          ok: false,
+          error: String(
+            error?.message || "DERIVATION_FAILED"
+          )
+        }, 400);
+      }
+    }
+
+    return json({
+      ok: false,
+      error: "NOT_FOUND"
+    }, 404);
+  }
+};
+
