@@ -657,6 +657,11 @@ async function executeWithdrawal(
     });
 
     fundingTxHash = fundingTx.hash;
+    await onProgress({
+  status: "funding_submitted",
+  stage: "gas_funding",
+  fundingTxHash
+});
 
     const fundingReceipt = await fundingTx.wait(1);
 
