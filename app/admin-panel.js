@@ -202,7 +202,7 @@ setLoadError("");
         Demandes à examiner
       </h2>
 
-      {withdrawals.length === 0 ? (
+      {!loadError && withdrawals.length === 0 ? (
         <div style={styles.card}>
           <p style={styles.muted}>
             Aucune demande de retrait en attente pour le moment.
