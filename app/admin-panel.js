@@ -466,6 +466,7 @@ setLoadError("");
                   </div>
                 );
               }
+              const result = check.data;
 
               return (
   <div style={{ marginTop: 16, ...styles.card }}>
