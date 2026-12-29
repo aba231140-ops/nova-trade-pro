@@ -716,15 +716,20 @@ useEffect(() => {
   </span>
 </div>
 
-{deposit.status === "credited" && (
-  <p style={{
-    color: "#8d9bb5",
-    fontSize: "12px",
-    marginTop: "8px",
-  }}>
-    Confirmation réseau : seuil de 15 confirmations atteint.
-  </p>
-)}
+<p style={{
+  color: "#8d9bb5",
+  fontSize: "12px",
+  marginTop: "8px",
+}}>
+  Confirmations réseau : {
+    deposit.status === "credited"
+      ? 15
+      : Math.min(Number(deposit.confirmations || 0), 15)
+  } / 15
+  {deposit.status === "credited"
+    ? " · Dépôt crédité sur votre solde Live."
+    : ""}
+</p>
 
 {deposit.blockNumber && (
   <p style={{
