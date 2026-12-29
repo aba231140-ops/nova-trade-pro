@@ -66,6 +66,47 @@ function getWithdrawalStatusLabel(status) {
   }
 }
 
+function getWithdrawalStatusStyle(status) {
+  switch (status) {
+    case "pending_review":
+      return {
+        background: "#49391d",
+        color: "#f6c76b",
+      };
+
+    case "approved":
+      return {
+        background: "#173b32",
+        color: "#69d6a4",
+      };
+
+    case "rejected":
+      return {
+        background: "#48252b",
+        color: "#ff8792",
+      };
+
+    case "completed":
+      return {
+        background: "#173b32",
+        color: "#69d6a4",
+      };
+
+    case "reconciliation_required":
+      return {
+        background: "#3b2d50",
+        color: "#c7a5ff",
+      };
+
+    default:
+      return {
+        background: "#293448",
+        color: "#b8c7dc",
+      };
+  }
+}
+
+
 function getWithdrawalExecutionLabel(execution) {
   switch (execution) {
     case "not_submitted":
