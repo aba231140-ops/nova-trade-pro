@@ -133,6 +133,41 @@ export async function POST(request, context) {
         { status: workerResponse.status || 502 }
       );
     }
+    
+    const expectedNetAmount = (
+      BigInt(withdrawal.amountUnits) -
+      BigInt(withdrawal.feeUnits)
+    ).toString();
+
+    const preflightIsValid =
+      result.requestId === requestId &&
+      result.chainId === 56 &&
+      result.status === "preparation_validated" &&
+      result.asset === withdrawal.asset &&
+      result.sourceAddress?.toLowerCase() ===
+        withdrawal.sourceAddress.toLowerCase() &&
+      result.destinationAddress?.toLowerCase() ===
+        withdrawal.destinationAddress.toLowerCase() &&
+      result.amountUnits === withdrawal.amountUnits &&
+      result.netAmountUnits === expectedNetAmount &&
+      result.commissionUnits === withdrawal.feeUnits &&
+      typeof result.tokenBalanceUnits === "string" &&
+      result.readOnly === true &&
+      result.transactionsBroadcast === false &&
+      typeof result.estimatedGas?.netTransfer === "string" &&
+      typeof result.estimatedGas?.commissionTransfer === "string" &&
+      typeof result.estimatedGas?.gasPriceWei === "string" &&
+      typeof result.estimatedGas?.treasuryFundingBNB === "string" &&
+      typeof result.estimatedGas?.treasuryRequiredBNB === "string" &&
+      typeof result.estimatedGas?.treasuryAvailableBNB === "string";
+
+    if (!preflightIsValid) {
+      return jsonError(
+        "Les données du contrôle préalable sont incomplètes ou incohérentes.",
+        502
+      );
+    }
+
         await withdrawalRef.update({
       preflightStatus: "validated",
       preflightValidatedAt: FieldValue.serverTimestamp(),
