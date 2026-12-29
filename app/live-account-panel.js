@@ -777,18 +777,36 @@ useEffect(() => {
             {formatBalance(withdrawal.amount)} {withdrawal.asset}
           </strong>
         </div>
-            {withdrawal.feeAmount && withdrawal.netAmount && (
+            {withdrawal.feeAmount != null &&
+ withdrawal.netAmount != null && (
   <div style={{
     marginTop: "10px",
-    padding: "10px 12px",
+    padding: "12px",
     borderRadius: "8px",
-    background: "#0b1422"
+    background: "#0b1422",
+    border: "1px solid #263247",
   }}>
-    <p style={{ ...mutedStyle, margin: "0 0 6px" }}>
+    <p style={{
+      ...mutedStyle,
+      margin: "0 0 8px",
+    }}>
+      Montant demandé : {withdrawal.amount} {withdrawal.asset}
+    </p>
+
+    <p style={{
+      ...mutedStyle,
+      margin: "0 0 8px",
+    }}>
       Commission : {withdrawal.feeAmount} {withdrawal.asset}
     </p>
-    <p style={{ color: "#69d6a4", fontSize: "13px", margin: 0 }}>
-      Montant net prévu : {withdrawal.netAmount} {withdrawal.asset}
+
+    <p style={{
+      color: "#69d6a4",
+      fontSize: "13px",
+      fontWeight: 700,
+      margin: 0,
+    }}>
+      Montant net : {withdrawal.netAmount} {withdrawal.asset}
     </p>
   </div>
 )}
