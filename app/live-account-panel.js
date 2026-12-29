@@ -180,6 +180,13 @@ async function handleGenerateAddress() {
     setAddressLoading(false);
   }
 }
+  async function handleOpenDeposit() {
+  setDepositOpen(true);
+
+  if (!depositAddress && !addressLoading) {
+    await handleGenerateAddress();
+  }
+  }
 
 async function handleCopyAddress() {
   if (!depositAddress) return;
