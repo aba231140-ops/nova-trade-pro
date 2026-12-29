@@ -371,12 +371,14 @@ async function creditDeposit(
     .doc(depositId);
 
   return adminDb.runTransaction(async (transaction) => {
-    const [
+        const [
       depositSnapshot,
       accountSnapshot,
+      pendingSnapshot,
     ] = await Promise.all([
       transaction.get(depositRef),
       transaction.get(accountRef),
+      transaction.get(pendingRef),
     ]);
 
     if (
