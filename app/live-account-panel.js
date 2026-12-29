@@ -50,18 +50,18 @@ function calculateWithdrawalPreview(value) {
   };
 }
 
-function getWithdrawalStatusLabel(status) {
+function getDepositStatusLabel(status) {
   switch (status) {
-    case "pending_review":
-      return "En attente de vérification";
-    case "approved":
-      return "Demande approuvée";
-    case "rejected":
-      return "Demande refusée";
-    case "completed":
-      return "Retrait terminé";
-    case "reconciliation_required":
-      return "Vérification en cours";
+    case "detected":
+      return "Transaction détectée";
+    case "pending":
+      return "En attente de confirmation";
+    case "confirming":
+      return "Confirmations en cours";
+    case "confirmations_reached":
+      return "15 confirmations atteintes · crédit en cours";
+    case "credited":
+      return "Dépôt crédité";
     default:
       return status || "Statut indisponible";
   }
