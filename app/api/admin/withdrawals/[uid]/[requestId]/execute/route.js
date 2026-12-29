@@ -119,12 +119,6 @@ export async function POST(request, context) {
 
     executionClaimed = true;
 
-    const workerUrl = process.env.WITHDRAWAL_WORKER_URL;
-    const workerSecret = process.env.WITHDRAWAL_WORKER_SECRET;
-
-    if (!workerUrl || !workerSecret) {
-      throw new Error("WORKER_CONFIGURATION_MISSING");
-    }
 
     const endpoint =
       `${workerUrl.replace(/\/+$/, "")}/v1/withdrawals/execute`;
