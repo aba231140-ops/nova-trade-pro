@@ -865,15 +865,16 @@ useEffect(() => {
   alignItems: "center",
   marginTop: "12px",
 }}>
-  <span style={{
-    display: "inline-block",
-    padding: "7px 11px",
-    borderRadius: "20px",
-    background: "#49391d",
-    color: "#f6c76b",
-    fontSize: "12px",
-    fontWeight: 700,
-  }}>
+    <span
+    style={{
+      display: "inline-block",
+      padding: "7px 11px",
+      borderRadius: "20px",
+      fontSize: "12px",
+      fontWeight: 700,
+      ...getWithdrawalStatusStyle(withdrawal.status),
+    }}
+  >
     {getWithdrawalStatusLabel(withdrawal.status)}
   </span>
 </div>
