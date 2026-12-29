@@ -53,6 +53,10 @@ export async function GET(request) {
 
       const account = snapshot.data();
       const updates = {};
+      // Autoriser automatiquement les dépôts pour chaque compte Live.
+if (account.permissions?.deposits !== true) {
+  updates["permissions.deposits"] = true;
+}
 
       // Ajouter les champs manquants sans écraser les soldes existants.
       if (account.balances?.USDT === undefined) {
