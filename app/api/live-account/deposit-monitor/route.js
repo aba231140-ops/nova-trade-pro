@@ -445,7 +445,11 @@ async function creditDeposit(
     });
 
     transaction.set(depositRef, deposit);
-    transaction.set(historyRef, deposit);
+transaction.set(historyRef, deposit);
+
+if (pendingSnapshot.exists) {
+  transaction.delete(pendingRef);
+}
 
     return true;
   });
