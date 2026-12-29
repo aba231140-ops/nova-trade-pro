@@ -25,7 +25,11 @@ const styles = {
     fontSize: 12,
   },
   muted: { color: "#91a0b8", fontSize: 12 },
-  value: { color: "#f3f6fc", fontWeight: 700, overflowWrap: "anywhere" },
+  value: {
+    color: "#f3f6fc",
+    fontWeight: 700,
+    overflowWrap: "anywhere",
+  },
 };
 
 function formatDate(value) {
@@ -56,13 +60,184 @@ export default function AdminPanel({ user }) {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
   const [message, setMessage] = useState("");
-const [loadError, setLoadError] = useState("");
-const [isAdmin, setIsAdmin] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [preflightById, setPreflightById] = useState({});
-const [preflightProcessingId, setPreflightProcessingId] = useState(null);
+  const [preflightProcessingId, setPreflightProcessingId] =
+    useState(null);
 
   const loadWithdrawals = useCallback(async () => {
-      async function handleExecute(withdrawal) {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setLoadError("");
+
+    try {
+      const token = await user.getIdToken(true);
+      const tokenResult = await user.getIdTokenResult();
+
+      if (tokenResult.claims.admin !== true) {
+        setIsAdmin(false);
+        setWithdrawals([]);
+        return;
+      }
+
+      setIsAdmin(true);
+
+      const response = await fetch("/api/admin/withdrawals", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Chargement impossible.");
+      }
+
+      setWithdrawals(data.withdrawals || []);
+    } catch (error) {
+      console.error("Admin withdrawals:", error);
+      setLoadError(
+        error.message || "Impossible de charger les demandes."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadWithdrawals();
+  }, [loadWithdrawals]);
+
+  async function handlePreflight(withdrawal) {
+    const key = `${withdrawal.uid}-${withdrawal.id}`;
+
+    setPreflightProcessingId(key);
+    setMessage("");
+
+    setPreflightById((current) => ({
+      ...current,
+      [key]: { loading: true, data: null, error: "" },
+    }));
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/preflight`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        const details = data.preflight?.error;
+        throw new Error(
+          details || data.message || "Préparation impossible."
+        );
+      }
+
+      if (
+        data.readOnly !== true ||
+        data.transactionsBroadcast !== false ||
+        data.preflight?.readOnly !== true ||
+        data.preflight?.transactionsBroadcast !== false
+      ) {
+        throw new Error(
+          "Le contrôle en lecture seule n'a pas été confirmé."
+        );
+      }
+
+      setPreflightById((current) => ({
+        ...current,
+        [key]: {
+          loading: false,
+          data: data.preflight,
+          error: "",
+        },
+      }));
+    } catch (error) {
+      setPreflightById((current) => ({
+        ...current,
+        [key]: {
+          loading: false,
+          data: null,
+          error: error.message || "Erreur de préparation.",
+        },
+      }));
+    } finally {
+      setPreflightProcessingId(null);
+    }
+  }
+
+  async function handleDecision(withdrawal, decision) {
+    const key = `${withdrawal.uid}-${withdrawal.id}`;
+
+    if (decision === "approve" && !preflightById[key]?.data) {
+      setMessage(
+        "Veuillez d'abord cliquer sur Préparer et attendre la validation du contrôle préalable."
+      );
+      return;
+    }
+
+    const action = decision === "approve" ? "approuver" : "rejeter";
+
+    if (!window.confirm(`Confirmer la décision : ${action} ce retrait ?`)) {
+      return;
+    }
+
+    setProcessingId(key);
+    setMessage("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/decision`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ decision }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Décision impossible.");
+      }
+
+      setMessage(
+        decision === "approve"
+          ? "Retrait approuvé. Il est maintenant prêt pour l'étape d'exécution."
+          : "Retrait rejeté. La réservation du solde a été libérée."
+      );
+
+      await loadWithdrawals();
+    } catch (error) {
+      setMessage(error.message || "Une erreur est survenue.");
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
+  async function handleExecute(withdrawal) {
     const key = `${withdrawal.uid}-${withdrawal.id}`;
 
     if (
@@ -110,177 +285,10 @@ const [preflightProcessingId, setPreflightProcessingId] = useState(null);
       setMessage("Retrait exécuté avec succès.");
       await loadWithdrawals();
     } catch (error) {
-      setMessage(error.message || "Résultat de l'exécution à vérifier.");
-      await loadWithdrawals();
-    } finally {
-      setProcessingId(null);
-    }
-      }
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-setMessage("");
-setLoadError("");
-
-    try {
-      const token = await user.getIdToken(true);
-      const tokenResult = await user.getIdTokenResult();
-
-      if (tokenResult.claims.admin !== true) {
-        setIsAdmin(false);
-        setWithdrawals([]);
-        return;
-      }
-
-      setIsAdmin(true);
-
-      const response = await fetch("/api/admin/withdrawals", {
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Chargement impossible.");
-      }
-
-      setWithdrawals(data.withdrawals || []);
-
-      setLoadError("");setLoadError("");
-    } catch (error) {
-      console.error("Admin withdrawals:", error);
-      setLoadError(
-  error.message || "Impossible de charger les demandes."
-);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    loadWithdrawals();
-  }, [loadWithdrawals]);
-  async function handlePreflight(withdrawal) {
-  const key = `${withdrawal.uid}-${withdrawal.id}`;
-
-  setPreflightProcessingId(key);
-  setMessage("");
-
-  setPreflightById((current) => ({
-    ...current,
-    [key]: { loading: true, data: null, error: "" },
-  }));
-
-  try {
-    const token = await user.getIdToken();
-
-    const response = await fetch(
-      `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/preflight`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      const details = data.preflight?.error;
-      throw new Error(
-        details || data.message || "Préparation impossible."
-      );
-    }
-
-    if (
-      data.readOnly !== true ||
-      data.transactionsBroadcast !== false ||
-      data.preflight?.readOnly !== true ||
-      data.preflight?.transactionsBroadcast !== false
-    ) {
-      throw new Error(
-        "Le contrôle en lecture seule n'a pas été confirmé."
-      );
-    }
-
-    setPreflightById((current) => ({
-      ...current,
-      [key]: {
-        loading: false,
-        data: data.preflight,
-        error: "",
-      },
-    }));
-  } catch (error) {
-    setPreflightById((current) => ({
-      ...current,
-      [key]: {
-        loading: false,
-        data: null,
-        error: error.message || "Erreur de préparation.",
-      },
-    }));
-  } finally {
-    setPreflightProcessingId(null);
-  }
-  }
-
-  async function handleDecision(withdrawal, decision) {
-        const key = `${withdrawal.uid}-${withdrawal.id}`;
-
-    if (decision === "approve" && !preflightById[key]?.data) {
       setMessage(
-        "Veuillez d'abord cliquer sur Préparer et attendre la validation du contrôle préalable."
+        error.message || "Résultat de l'exécution à vérifier."
       );
-      return;
-    }
-    const action = decision === "approve" ? "approuver" : "rejeter";
-
-    if (!window.confirm(`Confirmer la décision : ${action} ce retrait ?`)) {
-      return;
-    }
-
-    setProcessingId(withdrawal.id);
-    setMessage("");
-
-    try {
-      const token = await user.getIdToken();
-
-      const response = await fetch(
-        `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/decision`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ decision }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Décision impossible.");
-      }
-
-      setMessage(
-        decision === "approve"
-          ? "Retrait approuvé. L'exécution reste une étape séparée."
-          : "Retrait rejeté. La réservation du solde a été libérée."
-      );
-
       await loadWithdrawals();
-    } catch (error) {
-      setMessage(error.message || "Une erreur est survenue.");
     } finally {
       setProcessingId(null);
     }
@@ -290,7 +298,9 @@ setLoadError("");
     return (
       <div style={styles.card}>
         <h2>Administration</h2>
-        <p style={styles.muted}>Connectez-vous pour accéder à cet espace.</p>
+        <p style={styles.muted}>
+          Connectez-vous pour accéder à cet espace.
+        </p>
       </div>
     );
   }
@@ -299,7 +309,9 @@ setLoadError("");
     return (
       <div style={styles.card}>
         <h2>Administration</h2>
-        <p style={styles.muted}>Chargement des demandes de retrait...</p>
+        <p style={styles.muted}>
+          Chargement des demandes de retrait...
+        </p>
       </div>
     );
   }
@@ -320,7 +332,9 @@ setLoadError("");
   return (
     <section style={styles.page}>
       <header style={styles.heading}>
-        <div style={styles.eyebrow}>NOVATRADE PRO · CONTROL CENTER</div>
+        <div style={styles.eyebrow}>
+          NOVATRADE PRO · CONTROL CENTER
+        </div>
         <h1 style={styles.title}>Administration</h1>
         <p style={styles.subtitle}>
           Gestion et validation des demandes de retrait Live Account.
@@ -328,349 +342,360 @@ setLoadError("");
       </header>
 
       <div style={styles.card}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
           <div>
-            <div style={styles.muted}>Demandes en attente</div>
-            <div style={{ fontSize: 30, fontWeight: 800, marginTop: 6 }}>
+            <div style={styles.muted}>Demandes de retrait</div>
+            <div
+              style={{
+                fontSize: 30,
+                fontWeight: 800,
+                marginTop: 6,
+              }}
+            >
               {loadError ? "—" : withdrawals.length}
             </div>
           </div>
-          <div style={{ color: "#55d6a5", fontSize: 12, alignSelf: "center" }}>
+          <div
+            style={{
+              color: "#55d6a5",
+              fontSize: 12,
+              alignSelf: "center",
+            }}
+          >
             ● ADMINISTRATEUR
           </div>
         </div>
       </div>
 
       {message && (
-        <div style={{ ...styles.card, fontSize: 13, lineHeight: 1.6 }}>
+        <div
+          style={{
+            ...styles.card,
+            fontSize: 13,
+            lineHeight: 1.6,
+          }}
+        >
           {message}
         </div>
       )}
-        {loadError && (
-  <div style={styles.card}>
-    <p style={{ color: "#ff8585", fontSize: 13 }}>
-      Erreur de chargement : {loadError}
-    </p>
-    <button
-      style={{
-        ...styles.button,
-        background: "#263b5b",
-        color: "#fff",
-        marginTop: 12,
-      }}
-      onClick={loadWithdrawals}
-    >
-      Réessayer
-    </button>
-  </div>
-)}
+
+      {loadError && (
+        <div style={styles.card}>
+          <p style={{ color: "#ff8585", fontSize: 13 }}>
+            Erreur de chargement : {loadError}
+          </p>
+          <button
+            style={{
+              ...styles.button,
+              background: "#263b5b",
+              color: "#fff",
+              marginTop: 12,
+            }}
+            onClick={loadWithdrawals}
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
 
       <h2 style={{ fontSize: 17, margin: "24px 0 14px" }}>
-        Demandes à examiner
+        Demandes de retrait
       </h2>
 
       {!loadError && withdrawals.length === 0 ? (
         <div style={styles.card}>
           <p style={styles.muted}>
-            Aucune demande de retrait en attente pour le moment.
+            Aucune demande de retrait pour le moment.
           </p>
         </div>
       ) : (
-        withdrawals.map((item) => (
-          <article key={`${item.uid}-${item.id}`} style={styles.card}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 10,
-              flexWrap: "wrap",
-              marginBottom: 18,
-            }}>
-              <strong style={{ fontSize: 17 }}>
-                {item.asset} · {item.amount}
-              </strong>
-              <span style={{
-                color: "#f4bd65",
-                fontSize: 11,
-                fontWeight: 700,
-              }}>
-                EN ATTENTE
-              </span>
-            </div>
+        withdrawals.map((item) => {
+          const key = `${item.uid}-${item.id}`;
+          const check = preflightById[key];
 
-            <div style={{ display: "grid", gap: 13 }}>
-              <div>
-                <div style={styles.muted}>Montant demandé</div>
-                <div style={styles.value}>{item.amount} {item.asset}</div>
+          return (
+            <article
+              key={key}
+              style={styles.card}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  marginBottom: 18,
+                }}
+              >
+                <strong style={{ fontSize: 17 }}>
+                  {item.asset} · {item.amount}
+                </strong>
+
+                <span
+                  style={{
+                    color:
+                      item.status === "approved"
+                        ? "#55d6a5"
+                        : "#f4bd65",
+                    fontSize: 11,
+                    fontWeight: 700,
+                  }}
+                >
+                  {item.status === "approved"
+                    ? item.execution === "awaiting_engine"
+                      ? "APPROUVÉ · PRÊT À EXÉCUTER"
+                      : item.execution === "submitting"
+                        ? "TRAITEMENT EN COURS"
+                        : "APPROUVÉ"
+                    : "EN ATTENTE"}
+                </span>
               </div>
 
-              <div>
-                <div style={styles.muted}>Commission (1 % minimum 0,50)</div>
-                <div style={styles.value}>{item.feeAmount} {item.asset}</div>
-              </div>
+              <div style={{ display: "grid", gap: 13 }}>
+                <div>
+                  <div style={styles.muted}>Montant demandé</div>
+                  <div style={styles.value}>
+                    {item.amount} {item.asset}
+                  </div>
+                </div>
 
-              <div>
-                <div style={styles.muted}>Montant net prévu</div>
-                <div style={styles.value}>{item.netAmount} {item.asset}</div>
-              </div>
+                <div>
+                  <div style={styles.muted}>
+                    Commission (1 % minimum 0,50)
+                  </div>
+                  <div style={styles.value}>
+                    {item.feeAmount} {item.asset}
+                  </div>
+                </div>
 
-              <div>
-                <div style={styles.muted}>Adresse de destination</div>
-                <div style={{ ...styles.value, fontSize: 12 }}>
-                  {item.destinationAddress}
+                <div>
+                  <div style={styles.muted}>Montant net prévu</div>
+                  <div style={styles.value}>
+                    {item.netAmount} {item.asset}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={styles.muted}>
+                    Adresse de destination
+                  </div>
+                  <div
+                    style={{
+                      ...styles.value,
+                      fontSize: 12,
+                    }}
+                  >
+                    {item.destinationAddress}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={styles.muted}>Adresse source</div>
+                  <div
+                    style={{
+                      ...styles.value,
+                      fontSize: 12,
+                    }}
+                  >
+                    {item.sourceAddress || "Non renseignée"}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={styles.muted}>Réseau</div>
+                  <div style={styles.value}>
+                    {item.network || "BNB Smart Chain"}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={styles.muted}>Date de demande</div>
+                  <div style={styles.value}>
+                    {formatDate(item.createdAt)}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={styles.muted}>
+                    Identifiant utilisateur
+                  </div>
+                  <div
+                    style={{
+                      ...styles.value,
+                      fontSize: 11,
+                    }}
+                  >
+                    {item.uid}
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <div style={styles.muted}>Adresse source</div>
-                <div style={{ ...styles.value, fontSize: 12 }}>
-                  {item.sourceAddress || "Non renseignée"}
-                </div>
-              </div>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  marginTop: 20,
+                  flexWrap: "wrap",
+                }}
+              >
+                {item.status === "pending_review" && (
+                  <>
+                    <button
+                      style={{
+                        ...styles.button,
+                        background: "#245a83",
+                        color: "#fff",
+                      }}
+                      disabled={
+                        processingId !== null ||
+                        preflightProcessingId !== null
+                      }
+                      onClick={() => handlePreflight(item)}
+                    >
+                      {preflightProcessingId === key
+                        ? "Préparation..."
+                        : "Préparer"}
+                    </button>
 
-              <div>
-                <div style={styles.muted}>Réseau</div>
-                <div style={styles.value}>
-                  {item.network || "BNB Smart Chain"}
-                </div>
-              </div>
+                    <button
+                      style={{
+                        ...styles.button,
+                        background: "#167b59",
+                        color: "#fff",
+                      }}
+                      disabled={
+                        processingId !== null ||
+                        preflightProcessingId !== null
+                      }
+                      onClick={() =>
+                        handleDecision(item, "approve")
+                      }
+                    >
+                      {processingId === key
+                        ? "Traitement..."
+                        : "Approuver"}
+                    </button>
 
-              <div>
-                <div style={styles.muted}>Date de demande</div>
-                <div style={styles.value}>{formatDate(item.createdAt)}</div>
-              </div>
-
-              <div>
-                <div style={styles.muted}>Identifiant utilisateur</div>
-                <div style={{ ...styles.value, fontSize: 11 }}>
-                  {item.uid}
-                </div>
-              </div>
-            </div>
-
-                        <div style={{
-              display: "flex",
-              gap: 10,
-              marginTop: 20,
-              flexWrap: "wrap",
-            }}>
-              {item.status === "pending_review" && (
-                <>
-                  <button
-                    style={{
-                      ...styles.button,
-                      background: "#245a83",
-                      color: "#fff",
-                    }}
-                    disabled={
-                      processingId !== null ||
-                      preflightProcessingId !== null
-                    }
-                    onClick={() => handlePreflight(item)}
-                  >
-                    {preflightProcessingId === `${item.uid}-${item.id}`
-                      ? "Préparation..."
-                      : "Préparer"}
-                  </button>
-
-                  <button
-                    style={{
-                      ...styles.button,
-                      background: "#167b59",
-                      color: "#fff",
-                    }}
-                    disabled={
-                      processingId !== null ||
-                      preflightProcessingId !== null
-                    }
-                    onClick={() => handleDecision(item, "approve")}
-                  >
-                    Approuver
-                  </button>
-
-                  <button
-                    style={{
-                      ...styles.button,
-                      background: "#713b48",
-                      color: "#fff",
-                    }}
-                    disabled={
-                      processingId !== null ||
-                      preflightProcessingId !== null
-                    }
-                    onClick={() => handleDecision(item, "reject")}
-                  >
-                    Rejeter
-                  </button>
-                </>
-              )}
-
-              {item.status === "approved" &&
-                item.execution === "awaiting_engine" && (
-                  <button
-                    style={{
-                      ...styles.button,
-                      background: "#167b59",
-                      color: "#fff",
-                      opacity:
-                        processingId === `${item.uid}-${item.id}`
-                          ? 0.6
-                          : 1,
-                    }}
-                    disabled={
-                      processingId !== null ||
-                      preflightProcessingId !== null
-                    }
-                    onClick={() => handleExecute(item)}
-                  >
-                    {processingId === `${item.uid}-${item.id}`
-                      ? "Exécution..."
-                      : "Exécuter le retrait"}
-                  </button>
+                    <button
+                      style={{
+                        ...styles.button,
+                        background: "#713b48",
+                        color: "#fff",
+                      }}
+                      disabled={
+                        processingId !== null ||
+                        preflightProcessingId !== null
+                      }
+                      onClick={() =>
+                        handleDecision(item, "reject")
+                      }
+                    >
+                      Rejeter
+                    </button>
+                  </>
                 )}
 
-              {item.status === "approved" &&
-                item.execution !== "awaiting_engine" && (
-                  <span style={styles.muted}>
-                    {item.execution === "submitting"
-                      ? "TRAITEMENT EN COURS"
-                      : "EN ATTENTE DE TRAITEMENT"}
-                  </span>
-                )}
-            </div>
-              const check = preflightById[key];
+                {item.status === "approved" &&
+                  item.execution === "awaiting_engine" && (
+                    <button
+                      style={{
+                        ...styles.button,
+                        background: "#167b59",
+                        color: "#fff",
+                        opacity:
+                          processingId === key ? 0.6 : 1,
+                      }}
+                      disabled={
+                        processingId !== null ||
+                        preflightProcessingId !== null
+                      }
+                      onClick={() => handleExecute(item)}
+                    >
+                      {processingId === key
+                        ? "Exécution..."
+                        : "Exécuter le retrait"}
+                    </button>
+                  )}
 
-              if (!check) return null;
+                {item.status === "approved" &&
+                  item.execution !== "awaiting_engine" && (
+                    <span style={styles.muted}>
+                      {item.execution === "submitting"
+                        ? "TRAITEMENT EN COURS"
+                        : "EN ATTENTE DE TRAITEMENT"}
+                    </span>
+                  )}
+              </div>
 
-              if (check.loading) {
-                return (
-                  <div style={{ marginTop: 16, ...styles.card }}>
+              {check && (
+                <div
+                  style={{
+                    marginTop: 16,
+                    ...styles.card,
+                  }}
+                >
+                  {check.loading ? (
                     <p style={styles.muted}>
                       Vérification en cours...
                     </p>
-                  </div>
-                );
-              }
+                  ) : check.error ? (
+                    <>
+                      <strong style={{ color: "#ff8585" }}>
+                        Préparation non validée
+                      </strong>
+                      <p style={styles.muted}>{check.error}</p>
+                    </>
+                  ) : (
+                    <>
+                      <strong style={{ color: "#55d6a5" }}>
+                        CONTRÔLE PRÉALABLE VALIDÉ
+                      </strong>
 
-              if (check.error) {
-                return (
-                  <div style={{ marginTop: 16, ...styles.card }}>
-                    <strong style={{ color: "#ff8585" }}>
-                      Préparation non validée
-                    </strong>
-                    <p style={styles.muted}>{check.error}</p>
-                  </div>
-                );
-              }
-              const result = check.data;
+                      <p style={styles.muted}>
+                        Statut : {check.data.status}
+                      </p>
 
-              return (
-  <div style={{ marginTop: 16, ...styles.card }}>
-    <strong style={{ color: "#55d6a5" }}>
-      CONTRÔLE PRÉALABLE VALIDÉ
-    </strong>
+                      <p style={styles.muted}>
+                        Réseau : BNB Smart Chain · Chain ID{" "}
+                        {check.data.chainId}
+                      </p>
 
-    <p style={styles.muted}>
-      Statut : {result.status}
-    </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gap: 12,
+                          marginTop: 16,
+                        }}
+                      >
+                        <div>
+                          <div style={styles.muted}>Actif</div>
+                          <div style={styles.value}>
+                            {check.data.asset}
+                          </div>
+                        </div>
 
-    <p style={styles.muted}>
-      Réseau : BNB Smart Chain · Chain ID {result.chainId}
-    </p>
+                        <div>
+                          <div style={styles.muted}>
+                            Solde disponible du portefeuille source
+                          </div>
+                          <div style={styles.value}>
+                            {formatTokenUnits(
+                              check.data.tokenBalanceUnits
+                            )}{" "}
+                            {check.data.asset}
+                          </div>
+                        </div>
 
-    <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-      <div>
-        <div style={styles.muted}>Actif</div>
-        <div style={styles.value}>{result.asset}</div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Solde disponible du portefeuille source</div>
-        <div style={styles.value}>
-          {formatTokenUnits(result.tokenBalanceUnits)} {result.asset}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Montant brut</div>
-        <div style={styles.value}>
-          {formatTokenUnits(result.amountUnits)} {result.asset}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Montant net à envoyer</div>
-        <div style={styles.value}>
-          {formatTokenUnits(result.netAmountUnits)} {result.asset}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Commission</div>
-        <div style={styles.value}>
-          {formatTokenUnits(result.commissionUnits)} {result.asset}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Estimation gas transfert net</div>
-        <div style={styles.value}>
-          {result.estimatedGas.netTransfer}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Estimation gas commission</div>
-        <div style={styles.value}>
-          {result.estimatedGas.commissionTransfer}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Prix du gas (Wei)</div>
-        <div style={styles.value}>
-          {result.estimatedGas.gasPriceWei}
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Financement BNB estimé</div>
-        <div style={styles.value}>
-          {result.estimatedGas.treasuryFundingBNB} BNB
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>BNB requis dans la trésorerie</div>
-        <div style={styles.value}>
-          {result.estimatedGas.treasuryRequiredBNB} BNB
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>BNB disponibles dans la trésorerie</div>
-        <div style={styles.value}>
-          {result.estimatedGas.treasuryAvailableBNB} BNB
-        </div>
-      </div>
-
-      <div>
-        <div style={styles.muted}>Adresse de destination</div>
-        <div style={{ ...styles.value, fontSize: 11 }}>
-          {result.destinationAddress}
-        </div>
-      </div>
-    </div>
-
-        <p style={{ color: "#55d6a5", fontSize: 12, marginTop: 16 }}>
-      Lecture seule confirmée. Aucune transaction envoyée.
-    </p>
-  </div>
-);
-            })()}
-
-          </article>
-        ))
-      )}
-    </section>
-  );
-}
+                        <div>
+                          <div style={styles.muted}>Montant brut</div>
+                          <div style={styles.value}>
+                            {formatTokenUnits(
+                              check.data.amountUnits
+                            )}{" "}
+      
