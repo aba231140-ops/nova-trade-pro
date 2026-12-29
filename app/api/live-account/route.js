@@ -40,10 +40,10 @@ export async function GET(request) {
           provider: null,
           providerAccountId: null,
           permissions: {
-            trading: false,
-            deposits: false,
-            withdrawals: false,
-          },
+  trading: false,
+  deposits: true,
+  withdrawals: false,
+},
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         });
