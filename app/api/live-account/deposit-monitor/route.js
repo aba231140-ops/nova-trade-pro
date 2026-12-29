@@ -699,7 +699,7 @@ export async function POST(request) {
       credited,
       adaptiveRangeHandling: true,
     });
-  } catch (error) {
+    } catch (error) {
     console.error(
       "Erreur surveillance dépôts BNB :",
       error
@@ -713,5 +713,19 @@ export async function POST(request) {
       },
       { status: 500 }
     );
+  } finally {
+    if (lockAcquired) {
+      try {
+        await releaseDepositMonitorLock(
+          lockRef,
+          lockToken
+        );
+      } catch (lockError) {
+        console.error(
+          "Impossible de libérer le verrou des dépôts BNB :",
+          lockError
+        );
+      }
+    }
   }
-}
+  }
