@@ -44,8 +44,13 @@ function serializeRequest(doc) {
     destinationAddress: data.destinationAddress,
     network: data.network,
     chainId: data.chainId,
-    status: data.status,
+        status: data.status,
     execution: data.execution,
+    fundingTxHash: data.fundingTxHash ?? null,
+    netTransferTxHash: data.netTransferTxHash ?? null,
+    commissionTxHash: data.commissionTxHash ?? null,
+    executionCompletedAt:
+      data.executionCompletedAt?.toDate?.()?.toISOString() ?? null,
     createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
   };
 }
