@@ -679,6 +679,52 @@ export async function POST(request) {
         });
       }
     }
+        const depositAddresses = [...addressOwners.keys()];
+    const ADDRESS_BATCH_SIZE = 50;
+
+    let pendingDetected = 0;
+
+    const pendingFromBlock = Math.max(
+      0,
+      latestBlock - MAX_BLOCK_RANGE + 1
+    );
+
+    for (
+      let offset = 0;
+      offset < depositAddresses.length;
+      offset += ADDRESS_BATCH_SIZE
+    ) {
+      const addressBatch = depositAddresses
+        .slice(offset, offset + ADDRESS_BATCH_SIZE)
+        .map((address) => zeroPadValue(address, 32));
+
+      for (const [contract, token] of Object.entries(TOKENS)) {
+        const logs = await getLogsSafely(
+          provider,
+          {
+            address: contract,
+            topics: [TRANSFER_TOPIC, null, addressBatch],
+          },
+          pendingFromBlock,
+          latestBlock
+        );
+
+        for (const log of logs) {
+          const recorded = await recordPendingDeposit(
+            log,
+            token,
+            addressOwners,
+            latestBlock
+          );
+
+          if (recorded) {
+            pendingDetected += 1;
+          }
+        }
+      }
+    }
+
+    const pendingUpdated = await refreshPendingDeposits(latestBlock);
 
     const stateRef = adminDb
       .collection("depositMonitors")
