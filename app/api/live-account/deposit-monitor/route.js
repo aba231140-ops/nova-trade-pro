@@ -443,6 +443,7 @@ async function creditDeposit(
   });
 }
 
+
 export async function POST(request) {
   if (!isAuthorized(request)) {
     return Response.json(
@@ -454,8 +455,7 @@ export async function POST(request) {
     );
   }
 
-  try {
-      const lockRef = adminDb
+  const lockRef = adminDb
     .collection("depositMonitorLocks")
     .doc("bnb");
 
@@ -478,11 +478,17 @@ export async function POST(request) {
     }
 
     const rpcUrl =
+      process.env.BNB_RPC_URL ||
+      "https://bsc-dataseed.binance.org";
+
+    const provider = new JsonRpcProvider(
+      rpcUrl,
+      CHAIN_ID,
+      { batchMaxCount: 1 }
+    );
 
     const latestBlock = await provider.getBlockNumber();
-
-    const safeBlock =
-      latestBlock - CONFIRMATIONS + 1;
+    const safeBlock = latestBlock - CONFIRMATIONS + 1;
 
     if (safeBlock < 0) {
       return Response.json({
@@ -515,7 +521,6 @@ export async function POST(request) {
       .doc("bnb");
 
     const stateSnapshot = await stateRef.get();
-
     const stateData = stateSnapshot.exists
       ? stateSnapshot.data()
       : {};
@@ -525,8 +530,7 @@ export async function POST(request) {
 
     const initial = hasReliableInitialization
       ? {
-          startBlock:
-            stateData.initializationStartBlock,
+          startBlock: stateData.initializationStartBlock,
           mode: stateData.initializationMode,
         }
       : await determineInitialStartBlock(
@@ -555,31 +559,27 @@ export async function POST(request) {
     const fromBlock = lastScannedBlock + 1;
 
     if (fromBlock > safeBlock) {
-      await adminDb.runTransaction(
-        async (transaction) => {
-          const current = await transaction.get(stateRef);
+      await adminDb.runTransaction(async (transaction) => {
+        const current = await transaction.get(stateRef);
+        const currentData = current.exists
+          ? current.data()
+          : {};
 
-          const currentData = current.exists
-            ? current.data()
-            : {};
-
-          if (!isValidCursor(currentData)) {
-            transaction.set(
-              stateRef,
-              {
-                network: "BNB Smart Chain",
-                chainId: CHAIN_ID,
-                lastScannedBlock,
-                initializationStartBlock:
-                  initial.startBlock,
-                initializationMode: initial.mode,
-                updatedAt: FieldValue.serverTimestamp(),
-              },
-              { merge: true }
-            );
-          }
+        if (!isValidCursor(currentData)) {
+          transaction.set(
+            stateRef,
+            {
+              network: "BNB Smart Chain",
+              chainId: CHAIN_ID,
+              lastScannedBlock,
+              initializationStartBlock: initial.startBlock,
+              initializationMode: initial.mode,
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
         }
-      );
+      });
 
       return Response.json({
         success: true,
@@ -599,11 +599,9 @@ export async function POST(request) {
       fromBlock + MAX_BLOCK_RANGE - 1
     );
 
-        let credited = 0;
+    let credited = 0;
     let detected = 0;
 
-    // Lire uniquement les transferts vers les adresses NOVATRADE.
-    // Les groupes de 50 limitent la taille des requêtes RPC.
     const depositAddresses = [...addressOwners.keys()];
     const ADDRESS_BATCH_SIZE = 50;
 
@@ -643,49 +641,43 @@ export async function POST(request) {
       }
     }
 
-    await adminDb.runTransaction(
-      async (transaction) => {
-        const current = await transaction.get(stateRef);
+    await adminDb.runTransaction(async (transaction) => {
+      const current = await transaction.get(stateRef);
+      const currentData = current.exists
+        ? current.data()
+        : {};
 
-        const currentData = current.exists
-          ? current.data()
-          : {};
+      const currentIsValid = isValidCursor(currentData);
+      const currentBlock = currentIsValid
+        ? currentData.lastScannedBlock
+        : -1;
 
-        const currentIsValid =
-          isValidCursor(currentData);
+      const needsInitialization = !currentIsValid;
 
-        const currentBlock = currentIsValid
-          ? currentData.lastScannedBlock
-          : -1;
-
-        const needsInitialization = !currentIsValid;
-
-        if (
-          needsInitialization ||
-          toBlock > currentBlock
-        ) {
-          transaction.set(
-            stateRef,
-            {
-              network: "BNB Smart Chain",
-              chainId: CHAIN_ID,
-              lastScannedBlock: needsInitialization
-                ? toBlock
-                : Math.max(currentBlock, toBlock),
-              initializationStartBlock:
-                needsInitialization
-                  ? initial.startBlock
-                  : currentData.initializationStartBlock,
-              initializationMode: needsInitialization
-                ? initial.mode
-                : currentData.initializationMode,
-              updatedAt: FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-          );
-        }
+      if (
+        needsInitialization ||
+        toBlock > currentBlock
+      ) {
+        transaction.set(
+          stateRef,
+          {
+            network: "BNB Smart Chain",
+            chainId: CHAIN_ID,
+            lastScannedBlock: needsInitialization
+              ? toBlock
+              : Math.max(currentBlock, toBlock),
+            initializationStartBlock: needsInitialization
+              ? initial.startBlock
+              : currentData.initializationStartBlock,
+            initializationMode: needsInitialization
+              ? initial.mode
+              : currentData.initializationMode,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
       }
-    );
+    });
 
     return Response.json({
       success: true,
@@ -699,7 +691,7 @@ export async function POST(request) {
       credited,
       adaptiveRangeHandling: true,
     });
-    } catch (error) {
+  } catch (error) {
     console.error(
       "Erreur surveillance dépôts BNB :",
       error
@@ -728,4 +720,5 @@ export async function POST(request) {
       }
     }
   }
-  }
+}
+
