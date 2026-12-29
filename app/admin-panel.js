@@ -447,63 +447,96 @@ setLoadError("");
               </div>
             </div>
 
-            <div style={{
+                        <div style={{
               display: "flex",
               gap: 10,
               marginTop: 20,
               flexWrap: "wrap",
             }}>
-                                <button
-                style={{
-                  ...styles.button,
-                  background: "#245a83",
-                  color: "#fff",
-                }}
-                disabled={
-                  processingId !== null ||
-                  preflightProcessingId !== null
-                }
-                onClick={() => handlePreflight(item)}
-              >
-                {preflightProcessingId === `${item.uid}-${item.id}`
-                  ? "Préparation..."
-                  : "Préparer"}
-              </button>
-              <button
-                style={{
-                  ...styles.button,
-                  background: "#167b59",
-                  color: "#fff",
-                  opacity: processingId === item.id ? 0.6 : 1,
-                }}
-                disabled={
-  processingId !== null ||
-  preflightProcessingId !== null
-}
-                onClick={() => handleDecision(item, "approve")}
-              >
-                {processingId === item.id ? "Traitement..." : "Approuver"}
-              </button>
+              {item.status === "pending_review" && (
+                <>
+                  <button
+                    style={{
+                      ...styles.button,
+                      background: "#245a83",
+                      color: "#fff",
+                    }}
+                    disabled={
+                      processingId !== null ||
+                      preflightProcessingId !== null
+                    }
+                    onClick={() => handlePreflight(item)}
+                  >
+                    {preflightProcessingId === `${item.uid}-${item.id}`
+                      ? "Préparation..."
+                      : "Préparer"}
+                  </button>
 
-              <button
-                style={{
-                  ...styles.button,
-                  background: "#713b48",
-                  color: "#fff",
-                  opacity: processingId === item.id ? 0.6 : 1,
-                }}
-                disabled={
-  processingId !== null ||
-  preflightProcessingId !== null
-}
-                onClick={() => handleDecision(item, "reject")}
-              >
-                Rejeter
-              </button>
-                        </div>
+                  <button
+                    style={{
+                      ...styles.button,
+                      background: "#167b59",
+                      color: "#fff",
+                    }}
+                    disabled={
+                      processingId !== null ||
+                      preflightProcessingId !== null
+                    }
+                    onClick={() => handleDecision(item, "approve")}
+                  >
+                    Approuver
+                  </button>
 
-            {(() => {
-              const key = `${item.uid}-${item.id}`;
+                  <button
+                    style={{
+                      ...styles.button,
+                      background: "#713b48",
+                      color: "#fff",
+                    }}
+                    disabled={
+                      processingId !== null ||
+                      preflightProcessingId !== null
+                    }
+                    onClick={() => handleDecision(item, "reject")}
+                  >
+                    Rejeter
+                  </button>
+                </>
+              )}
+
+              {item.status === "approved" &&
+                item.execution === "awaiting_engine" && (
+                  <button
+                    style={{
+                      ...styles.button,
+                      background: "#167b59",
+                      color: "#fff",
+                      opacity:
+                        processingId === `${item.uid}-${item.id}`
+                          ? 0.6
+                          : 1,
+                    }}
+                    disabled={
+                      processingId !== null ||
+                      preflightProcessingId !== null
+                    }
+                    onClick={() => handleExecute(item)}
+                  >
+                    {processingId === `${item.uid}-${item.id}`
+                      ? "Exécution..."
+                      : "Exécuter le retrait"}
+                  </button>
+                )}
+
+              {item.status === "approved" &&
+                item.execution !== "awaiting_engine" && (
+                  <span style={styles.muted}>
+                    {item.execution === "submitting"
+                      ? "TRAITEMENT EN COURS"
+                      : "EN ATTENTE DE TRAITEMENT"}
+                  </span>
+                )}
+            </div>
               const check = preflightById[key];
 
               if (!check) return null;
