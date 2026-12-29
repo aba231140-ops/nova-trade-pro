@@ -362,6 +362,9 @@ async function creditDeposit(
   const depositRef = adminDb
     .collection("liveDeposits")
     .doc(depositId);
+    const pendingRef = adminDb
+    .collection("livePendingDeposits")
+    .doc(depositId);
 
   const historyRef = accountRef
     .collection("deposits")
