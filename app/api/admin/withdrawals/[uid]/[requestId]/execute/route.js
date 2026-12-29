@@ -45,6 +45,12 @@ export async function POST(request, context) {
     ) {
       return jsonError("Demande de retrait invalide.", 400);
     }
+        const workerUrl = process.env.WITHDRAWAL_WORKER_URL;
+    const workerSecret = process.env.WITHDRAWAL_WORKER_SECRET;
+
+    if (!workerUrl || !workerSecret) {
+      throw new Error("WORKER_CONFIGURATION_MISSING");
+    }
 
     const accountRef = adminDb
       .collection("liveAccounts")
