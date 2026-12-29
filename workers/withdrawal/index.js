@@ -1134,23 +1134,39 @@ export class WithdrawalState {
 
       const responseBody = await response.text();
 
-let finalStatus = response.ok ? "completed" : "failed";
+      let finalStatus = response.ok ? "completed" : "failed";
 
-try {
-  const parsedBody = JSON.parse(responseBody);
+      let parsedBody = null;
 
-  if (parsedBody?.status === "reconciliation_required") {
-    finalStatus = "reconciliation_required";
-  }
-} catch {
-  // Le corps reste conservé même s'il n'est pas du JSON valide.
-}
+      try {
+        parsedBody = JSON.parse(responseBody);
+      } catch {
+        // Le corps reste conservé même s'il n'est pas du JSON valide.
+      }
 
-const latestExecution = await this.state.storage.get("execution");
+      if (parsedBody?.status === "reconciliation_required") {
+        finalStatus = "reconciliation_required";
+      }
 
-if (latestExecution?.pendingSignedTransaction) {
-  finalStatus = "reconciliation_required";
-}
+      const latestExecution =
+        await this.state.storage.get("execution");
+
+      const hasPreviousTransaction = Boolean(
+        latestExecution?.fundingTxHash ||
+        latestExecution?.netTransferTxHash ||
+        latestExecution?.commissionTxHash
+      );
+
+      const hasPendingSignedTransaction = Boolean(
+        latestExecution?.pendingSignedTransaction
+      );
+
+      if (
+        hasPendingSignedTransaction ||
+        (!response.ok && hasPreviousTransaction)
+      ) {
+        finalStatus = "reconciliation_required";
+      }
 
 await this.state.storage.put("execution", {
   ...latestExecution,
