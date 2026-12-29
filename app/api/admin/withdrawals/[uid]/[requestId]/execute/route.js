@@ -167,17 +167,76 @@ export async function POST(request, context) {
       commissionTxHash: workerResult?.commissionTxHash || null,
     };
 
-    if (
+        if (
       workerResponse.ok &&
       workerResult?.ok === true &&
       workerResult?.status === "completed"
     ) {
-      await withdrawalRef.update({
-        status: "completed",
-        execution: "completed",
-        ...transactionHashes,
-        executionCompletedAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
+      await adminDb.runTransaction(async (transaction) => {
+        const [accountSnapshot, withdrawalSnapshot] =
+          await Promise.all([
+            transaction.get(accountRef),
+            transaction.get(withdrawalRef),
+          ]);
+
+        if (!accountSnapshot.exists || !withdrawalSnapshot.exists) {
+          throw new Error("WITHDRAWAL_ACCOUNT_NOT_FOUND");
+        }
+
+        const account = accountSnapshot.data();
+        const currentWithdrawal = withdrawalSnapshot.data();
+
+        if (
+          account.accountType !== "live" ||
+          currentWithdrawal.execution !== "submitting" ||
+          currentWithdrawal.status !== "approved"
+        ) {
+          throw new Error("WITHDRAWAL_STATE_CHANGED");
+        }
+
+        const asset = withdrawal.asset;
+
+        const balanceUnits =
+          account.balanceUnits?.[asset] !== undefined
+            ? BigInt(account.balanceUnits[asset])
+            : parseUnits(
+                String(account.balances?.[asset] || 0),
+                18
+              );
+
+        const reservedUnits = BigInt(
+          account.withdrawalReservedUnits?.[asset] || "0"
+        );
+
+        const amountUnits = BigInt(withdrawal.amountUnits);
+
+        if (
+          balanceUnits < amountUnits ||
+          reservedUnits < amountUnits
+        ) {
+          throw new Error("WITHDRAWAL_BALANCE_INCONSISTENT");
+        }
+
+        const nextBalanceUnits = balanceUnits - amountUnits;
+        const nextReservedUnits = reservedUnits - amountUnits;
+
+        transaction.update(accountRef, {
+          [`balanceUnits.${asset}`]: nextBalanceUnits.toString(),
+          [`balances.${asset}`]: Number(
+            formatUnits(nextBalanceUnits, 18)
+          ),
+          [`withdrawalReservedUnits.${asset}`]:
+            nextReservedUnits.toString(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        transaction.update(withdrawalRef, {
+          status: "completed",
+          execution: "completed",
+          ...transactionHashes,
+          executionCompletedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
       });
 
       return Response.json({
@@ -185,7 +244,7 @@ export async function POST(request, context) {
         requestId,
         status: "completed",
       });
-    }
+        }
 
     await withdrawalRef.update({
       status: "reconciliation_required",
