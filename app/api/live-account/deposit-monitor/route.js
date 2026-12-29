@@ -17,6 +17,7 @@ const CHAIN_ID = 56;
 const CONFIRMATIONS = 15;
 const MAX_BLOCK_RANGE = 10;
 const RPC_RETRIES = 4;
+const LOCK_LEASE_MS = 5 * 60 * 1000;
 
 const TRANSFER_INTERFACE = new Interface([
   "event Transfer(address indexed from, address indexed to, uint256 value)",
