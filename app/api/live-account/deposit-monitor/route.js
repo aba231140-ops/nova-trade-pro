@@ -809,8 +809,10 @@ export async function POST(request) {
         processed: 0,
         detected: 0,
         credited: 0,
-        lastScannedBlock,
-        latestBlock,
+pendingDetected,
+pendingUpdated,
+lastScannedBlock,
+latestBlock,
         safeBlock,
         confirmations: CONFIRMATIONS,
       });
