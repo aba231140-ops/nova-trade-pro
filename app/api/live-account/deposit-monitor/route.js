@@ -899,17 +899,19 @@ export async function POST(request) {
     });
 
     return Response.json({
-      success: true,
-      network: "BNB Smart Chain",
-      fromBlock,
-      toBlock,
-      latestBlock,
-      safeBlock,
-      confirmations: CONFIRMATIONS,
-      detected,
-      credited,
-      adaptiveRangeHandling: true,
-    });
+  success: true,
+  network: "BNB Smart Chain",
+  fromBlock,
+  toBlock,
+  latestBlock,
+  safeBlock,
+  confirmations: CONFIRMATIONS,
+  detected,
+  credited,
+  pendingDetected,
+  pendingUpdated,
+  adaptiveRangeHandling: true,
+});
   } catch (error) {
     console.error(
       "Erreur surveillance dépôts BNB :",
