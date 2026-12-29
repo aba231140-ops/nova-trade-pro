@@ -964,9 +964,12 @@ useEffect(() => {
           }}>
             <h3 style={{ marginTop: 0 }}>Protection des fonds</h3>
 
-            <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
-              Les soldes affichés proviennent du registre interne du compte.
-              Aucun dépôt ou retrait réel n'est encore autorisé.
+                        <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
+              Les dépôts USDT et USDC sont disponibles sur BNB Smart Chain
+              (BEP-20). Les transactions sont suivies sur la blockchain
+              et créditées après 15 confirmations.
+              Les retraits conservent leur procédure de validation et
+              d'exécution actuelle.
               Le compte Live reste totalement séparé du Demo Account.
             </p>
           </div>
