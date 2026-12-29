@@ -410,15 +410,6 @@ useEffect(() => {
           </p>
         </div>
 
-        <span style={{
-          border: "1px solid #b7791f",
-          color: "#f6c76b",
-          padding: "8px 14px",
-          borderRadius: "20px",
-          fontSize: "12px"
-        }}>
-          CONFIGURATION EN COURS
-        </span>
       </div>
 
       {loading && <p>Chargement du compte Live...</p>}
