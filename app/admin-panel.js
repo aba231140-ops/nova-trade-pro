@@ -62,6 +62,60 @@ const [isAdmin, setIsAdmin] = useState(false);
 const [preflightProcessingId, setPreflightProcessingId] = useState(null);
 
   const loadWithdrawals = useCallback(async () => {
+      async function handleExecute(withdrawal) {
+    const key = `${withdrawal.uid}-${withdrawal.id}`;
+
+    if (
+      withdrawal.status !== "approved" ||
+      withdrawal.execution !== "awaiting_engine"
+    ) {
+      setMessage("Cette demande n'est pas prête à être exécutée.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        "Confirmer l'exécution de ce retrait ? Cette action déclenchera les transactions sur BNB Chain."
+      )
+    ) {
+      return;
+    }
+
+    setProcessingId(key);
+    setMessage("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/admin/withdrawals/${encodeURIComponent(withdrawal.uid)}/${encodeURIComponent(withdrawal.id)}/execute`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "L'exécution nécessite une vérification."
+        );
+      }
+
+      setMessage("Retrait exécuté avec succès.");
+      await loadWithdrawals();
+    } catch (error) {
+      setMessage(error.message || "Résultat de l'exécution à vérifier.");
+      await loadWithdrawals();
+    } finally {
+      setProcessingId(null);
+    }
+      }
     if (!user) {
       setLoading(false);
       return;
