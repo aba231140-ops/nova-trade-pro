@@ -9,6 +9,7 @@ import {
   createLiveAccountWithdrawal,
   getLiveAccountWithdrawals,
 } from "@/lib/live-account";
+import { QRCodeSVG } from "qrcode.react";
 
 const TOKEN_UNITS = 10n ** 18n;
 const MIN_WITHDRAWAL_FEE_UNITS = TOKEN_UNITS / 2n;
