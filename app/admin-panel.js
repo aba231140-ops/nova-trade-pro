@@ -693,9 +693,140 @@ export default function AdminPanel({ user }) {
                         </div>
 
                         <div>
+                                                  <div>
                           <div style={styles.muted}>Montant brut</div>
                           <div style={styles.value}>
                             {formatTokenUnits(
                               check.data.amountUnits
                             )}{" "}
-      
+                            {check.data.asset}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Montant net à envoyer
+                          </div>
+                          <div style={styles.value}>
+                            {formatTokenUnits(
+                              check.data.netAmountUnits
+                            )}{" "}
+                            {check.data.asset}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>Commission</div>
+                          <div style={styles.value}>
+                            {formatTokenUnits(
+                              check.data.commissionUnits
+                            )}{" "}
+                            {check.data.asset}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Estimation gas transfert net
+                          </div>
+                          <div style={styles.value}>
+                            {check.data.estimatedGas.netTransfer}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Estimation gas commission
+                          </div>
+                          <div style={styles.value}>
+                            {
+                              check.data.estimatedGas
+                                .commissionTransfer
+                            }
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Prix du gas (Wei)
+                          </div>
+                          <div style={styles.value}>
+                            {check.data.estimatedGas.gasPriceWei}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Financement BNB estimé
+                          </div>
+                          <div style={styles.value}>
+                            {
+                              check.data.estimatedGas
+                                .treasuryFundingBNB
+                            }{" "}
+                            BNB
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            BNB requis dans la trésorerie
+                          </div>
+                          <div style={styles.value}>
+                            {
+                              check.data.estimatedGas
+                                .treasuryRequiredBNB
+                            }{" "}
+                            BNB
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            BNB disponibles dans la trésorerie
+                          </div>
+                          <div style={styles.value}>
+                            {
+                              check.data.estimatedGas
+                                .treasuryAvailableBNB
+                            }{" "}
+                            BNB
+                          </div>
+                        </div>
+
+                        <div>
+                          <div style={styles.muted}>
+                            Adresse de destination
+                          </div>
+                          <div
+                            style={{
+                              ...styles.value,
+                              fontSize: 11,
+                            }}
+                          >
+                            {check.data.destinationAddress}
+                          </div>
+                        </div>
+                      </div>
+
+                      <p
+                        style={{
+                          color: "#55d6a5",
+                          fontSize: 12,
+                          marginTop: 16,
+                        }}
+                      >
+                        Lecture seule confirmée. Aucune transaction
+                        envoyée.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })
+      )}
+    </section>
+  );
+}
