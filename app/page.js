@@ -5,12 +5,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowDownRight,
-  ArrowUpRight,
   Bell,
   ChartNoAxesCombined,
   ChevronDown,
-  Eye,
   Globe2,
   LayoutDashboard,
   Menu,
@@ -30,18 +27,30 @@ import {
   updateUserEmail,
 } from "@/lib/auth";
 
+import TradingPanel from "./trading-panel";
+import PortfolioPanel from "./portfolio-panel";
+import ActivityPanel from "./activity-panel";
+import LiveAccountPanel from "./live-account-panel";
+import AdminPanel from "./admin-panel";
+import { subscribeToMarketPrices } from "@/lib/trading";
+
+
 const markets = [
-  { name: "Bitcoin", symbol: "BTC/USDT", price: "97,842.50", change: "+2.84%", up: true, color: "#F7931A", icon: "₿" },
-  { name: "Ethereum", symbol: "ETH/USDT", price: "3,482.16", change: "+1.62%", up: true, color: "#8295F7", icon: "Ξ" },
-  { name: "Solana", symbol: "SOL/USDT", price: "186.42", change: "-0.73%", up: false, color: "#9B8CFF", icon: "◎" },
-  { name: "BNB", symbol: "BNB/USDT", price: "712.80", change: "+0.95%", up: true, color: "#F3BA2F", icon: "◆" },
+  { name: "Bitcoin", symbol: "BTC/USDT", asset: "BTC", color: "#F7931A", icon: "₿" },
+  { name: "Ethereum", symbol: "ETH/USDT", asset: "ETH", color: "#8295F7", icon: "Ξ" },
+  { name: "Solana", symbol: "SOL/USDT", asset: "SOL", color: "#9B8CFF", icon: "◎" },
+  { name: "BNB", symbol: "BNB/USDT", asset: "BNB", color: "#F3BA2F", icon: "◆" },
 ];
 
-const activities = [
-  { name: "BTC / USDT", type: "Position démo", amount: "+$245.80", date: "Aujourd'hui · 14:32", positive: true },
-  { name: "ETH / USDT", type: "Position démo", amount: "-$42.15", date: "Aujourd'hui · 11:08", positive: false },
-  { name: "SOL / USDT", type: "Position démo", amount: "+$128.40", date: "Hier · 18:45", positive: true },
-];
+function formatMarketPrice(value) {
+  if (!Number.isFinite(value) || value <= 0) return "--";
+
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 8,
+  }).format(value);
+}
+
 
 function SectionTitle({ children, action }) {
   return (
@@ -58,8 +67,9 @@ function SectionTitle({ children, action }) {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [balanceVisible, setBalanceVisible] = useState(true);
+  const [activePage, setActivePage] = useState("dashboard");
   const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [profileName, setProfileName] = useState("");
@@ -70,7 +80,13 @@ const [emailPassword, setEmailPassword] = useState("");
 const [emailSaving, setEmailSaving] = useState(false);
 const [emailMessage, setEmailMessage] = useState("");
   const [nameMessageType, setNameMessageType] = useState("");
+  const [marketPrices, setMarketPrices] = useState({});
+const [marketFresh, setMarketFresh] = useState(false);
+const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
+const [marketSources, setMarketSources] = useState({});
 
+    
+  // Surveillance de la session utilisateur
   useEffect(() => {
     const unsubscribe = observeAuth((currentUser) => {
       setUser(currentUser);
@@ -80,6 +96,56 @@ const [emailMessage, setEmailMessage] = useState("");
 
     return () => unsubscribe();
   }, []);
+    // Vérification du rôle administrateur
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdmin() {
+      if (!user) {
+        if (active) setIsAdmin(false);
+        return;
+      }
+
+      try {
+        const tokenResult = await user.getIdTokenResult(true);
+
+        if (active) {
+          setIsAdmin(tokenResult.claims.admin === true);
+        }
+      } catch (error) {
+        console.error("Erreur de vérification administrateur :", error);
+
+        if (active) {
+          setIsAdmin(false);
+        }
+      }
+    }
+
+    checkAdmin();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Abonnement unique aux cours publics Firestore
+  useEffect(() => {
+    const unsubscribe = subscribeToMarketPrices({
+      onPrices: (market) => {
+        setMarketPrices(market.prices || {});
+        setMarketFresh(market.isFresh);
+        setMarketUpdatedAt(market.updatedAt);
+        setMarketSources(market.sources || {});
+      },
+      onError: (error) => {
+        console.error("Erreur du flux de marché :", error);
+        setMarketFresh(false);
+      },
+    });
+
+    return () => unsubscribe();
+  }, []);
+
 
   async function handleLogout() {
   if (logoutLoading) return;
@@ -179,19 +245,69 @@ async function handleEmailUpdate(event) {
         <div className="workspace-label">WORKSPACE</div>
 
         <nav className="navigation">
-          <a className="nav-link active" href="#">
-            <LayoutDashboard size={19} /> Tableau de bord
-          </a>
-          <a className="nav-link" href="#markets">
-            <ChartNoAxesCombined size={19} /> Marchés
-          </a>
-          <a className="nav-link" href="#portfolio">
-            <Wallet size={19} /> Portefeuille
-          </a>
-          <a className="nav-link" href="#activity">
-            <Activity size={19} /> Activité
-          </a>
-        </nav>
+  <button
+    className={`nav-link ${activePage === "dashboard" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("dashboard");
+      setMenuOpen(false);
+    }}
+  >
+    <LayoutDashboard size={19} /> Tableau de bord
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "markets" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("markets");
+      setMenuOpen(false);
+    }}
+  >
+    <ChartNoAxesCombined size={19} /> Marchés
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "portfolio" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("portfolio");
+      setMenuOpen(false);
+    }}
+  >
+    <Wallet size={19} /> Portefeuille
+  </button>
+
+  
+  <button
+    className={`nav-link ${activePage === "activity" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("activity");
+      setMenuOpen(false);
+    }}
+  >
+    <Activity size={19} /> Activité
+  </button>
+
+  <button
+    className={`nav-link ${activePage === "live" ? "active" : ""}`}
+    onClick={() => {
+      setActivePage("live");
+      setMenuOpen(false);
+    }}
+  >
+    <Wallet size={19} /> Live Account
+  </button>
+      {isAdmin && (
+    <button
+      className={`nav-link ${activePage === "admin" ? "active" : ""}`}
+      onClick={() => {
+        setActivePage("admin");
+        setMenuOpen(false);
+      }}
+    >
+      <ShieldCheck size={19} /> Administration
+    </button>
+  )}
+</nav>
+    
 
         <div className="workspace-label tools-label">PLATEFORME</div>
 
@@ -294,126 +410,42 @@ async function handleEmailUpdate(event) {
           </div>
         </header>
 
-        <div className="dashboard">
+        
+{activePage !== "portfolio" &&
+ activePage !== "activity" &&
+ activePage !== "live" &&
+ activePage !== "admin" && (
+   
+  <div className="dashboard">
           <div className="welcome-row">
-            <div>
-              <div className="eyebrow">
-                <span className="eyebrow-line" />
-                NEXT GENERATION FINANCE
-              </div>
-              <h1>
-                Votre univers <span className="gradient-text">financier.</span>
-              </h1>
-              <p>
-                Analysez les marchés. Explorez les opportunités. Gardez le contrôle.
-              </p>
-            </div>
+  {activePage !== "markets" && (
+    <>
+      <div>
+        <div className="eyebrow">
+          <span className="eyebrow-line" />
+          NEXT GENERATION FINANCE
+        </div>
 
-            <div className="demo-indicator">
-              <span /> ENVIRONNEMENT DÉMO
-            </div>
-          </div>
+        <h1>
+          Votre univers <span className="gradient-text">financier.</span>
+        </h1>
 
-          <div className="hero-grid" id="portfolio">
-            <div className="balance-card">
-              <div className="balance-glow" />
+        <p>
+          Analysez les marchés. Explorez les opportunités. Gardez le contrôle.
+        </p>
+      </div>
 
-              <div className="card-topline">
-                <span><Wallet size={16} /> CAPITAL VIRTUEL</span>
-                <span className="demo-pill">PAPER TRADING</span>
-              </div>
+      <div className="demo-indicator">
+        <span /> ENVIRONNEMENT DÉMO
+      </div>
+    </>
+  )}
+</div>
 
-              <div className="balance-label">
-                Solde total estimé
-                <button
-                  onClick={() => setBalanceVisible((visible) => !visible)}
-                  aria-label="Afficher ou masquer le solde"
-                >
-                  <Eye size={17} />
-                </button>
-              </div>
 
-              <div className="balance-amount">
-                {balanceVisible ? "$25,000.00" : "••••••••"} <span>USD</span>
-              </div>
-
-              <div className="balance-change">
-                <ArrowUpRight size={16} /> +$374.25
-                <span>(+1.52%) aujourd'hui</span>
-              </div>
-
-              <div className="balance-footer">
-                <div>
-                  <small>Capital initial</small>
-                  <strong>$25,000.00</strong>
-                </div>
-                <div>
-                  <small>Positions ouvertes</small>
-                  <strong>03</strong>
-                </div>
-                <div>
-                  <small>Risque</small>
-                  <strong className="risk-low">Modéré</strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="performance-card">
-              <div className="card-topline">
-                <span>PERFORMANCE</span>
-                <span className="live-dot">● DÉMO</span>
-              </div>
-
-              <div className="performance-value">
-                +1.52% <ArrowUpRight size={20} />
-              </div>
-
-              <p>Performance simulée du portefeuille</p>
-
-              <div className="chart-visual">
-                <div className="chart-grid">
-                  <i /><i /><i /><i />
-                </div>
-
-                <svg
-                  viewBox="0 0 500 125"
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label="Courbe illustrative de performance"
-                >
-                  <defs>
-                    <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity=".35" />
-                      <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-
-                  <path
-                    d="M0 100 C25 95 30 72 55 82 S95 98 120 68 S160 78 185 57 S225 75 250 46 S290 60 315 38 S350 53 375 28 S415 42 440 20 S470 32 500 7 L500 125 L0 125 Z"
-                    fill="url(#chartFill)"
-                  />
-
-                  <path
-                    d="M0 100 C25 95 30 72 55 82 S95 98 120 68 S160 78 185 57 S225 75 250 46 S290 60 315 38 S350 53 375 28 S415 42 440 20 S470 32 500 7"
-                    fill="none"
-                    stroke="#A78BFA"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  <circle cx="500" cy="7" r="4" fill="#38BDF8" />
-                </svg>
-              </div>
-
-              <div className="chart-labels">
-                <span>00:00</span>
-                <span>06:00</span>
-                <span>12:00</span>
-                <span>18:00</span>
-                <span>Maintenant</span>
-              </div>
-            </div>
-          </div>
+                      {activePage !== "markets" && (
+  <TradingPanel user={user} />
+)}
 
           <section className="markets-section" id="markets">
             <SectionTitle action="Tous les marchés">
@@ -421,78 +453,59 @@ async function handleEmailUpdate(event) {
             </SectionTitle>
 
             <div className="market-grid">
-              {markets.map((market) => (
-                <article className="market-card" key={market.symbol}>
-                  <div className="market-card-top">
-                    <div
-                      className="coin-icon"
-                      style={{
-                        color: market.color,
-                        borderColor: `${market.color}35`,
-                      }}
-                    >
-                      {market.icon}
-                    </div>
+              {markets.map((market) => {
+  const price = marketPrices[market.asset];
 
-                    <span className={market.up ? "change positive" : "change negative"}>
-                      {market.change}
-                    </span>
-                  </div>
+  return (
+    <article className="market-card" key={market.symbol}>
+      <div className="market-card-top">
+        <div
+          className="coin-icon"
+          style={{
+            color: market.color,
+            borderColor: `${market.color}35`,
+          }}
+        >
+          {market.icon}
+        </div>
 
-                  <strong>{market.name}</strong>
-                  <small>{market.symbol}</small>
-                  <div className="market-price">${market.price}</div>
+        <span className={`change ${marketFresh ? "positive" : "negative"}`}>
+          {marketFresh ? "● LIVE" : "INDISPONIBLE"}
+        </span>
+      </div>
 
-                  <div className={`mini-spark ${market.up ? "spark-up" : "spark-down"}`}>
-                    <svg viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true">
-                      <path
-                        d={market.up
-                          ? "M0 25 L15 21 L28 24 L43 12 L58 18 L72 9 L87 14 L101 5 L115 9 L130 2"
-                          : "M0 5 L15 9 L28 6 L43 18 L58 12 L72 22 L87 15 L101 25 L115 21 L130 29"}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      />
-                    </svg>
-                  </div>
-                </article>
-              ))}
+      <strong>{market.name}</strong>
+      <small>{market.symbol}</small>
+
+      <div className="market-price">
+        {price > 0 ? `$${formatMarketPrice(price)}` : "--"}
+      </div>
+
+      <small>
+        {marketSources[market.asset] === "okx-public-spot"
+          ? "Source : OKX Public Spot"
+          : marketSources[market.asset] === "binance-public-spot"
+            ? "Source : Binance Public Spot"
+            : "Flux de marché public"}
+      </small>
+    </article>
+  );
+})}
             </div>
 
             <p className="data-note">
-              Données de démonstration — les cours ne sont pas des cotations en temps réel.
-            </p>
+  {marketFresh
+    ? `Flux public actif · Dernière mise à jour : ${
+        marketUpdatedAt
+          ? marketUpdatedAt.toLocaleTimeString("fr-FR")
+          : "Synchronisation..."
+      }`
+    : "Flux de marché indisponible ou données trop anciennes. Les cours ne sont pas considérés comme actuels."}
+</p>
           </section>
 
-          <div className="lower-grid">
-            <section className="activity-section" id="activity">
-              <SectionTitle action="Voir tout">Activité récente</SectionTitle>
-
-              <div className="activity-card">
-                {activities.map((item, index) => (
-                  <div className="activity-row" key={`${item.name}-${index}`}>
-                    <div className={`activity-icon ${item.positive ? "activity-positive" : "activity-negative"}`}>
-                      {item.positive
-                        ? <ArrowUpRight size={18} />
-                        : <ArrowDownRight size={18} />}
-                    </div>
-
-                    <div className="activity-info">
-                      <strong>{item.name}</strong>
-                      <small>{item.type} · {item.date}</small>
-                    </div>
-
-                    <strong className={item.positive ? "positive" : "negative"}>
-                      {item.amount}
-                    </strong>
-                  </div>
-                ))}
-
-                <div className="activity-footnote">
-                  Historique fictif pour la démonstration.
-                </div>
-              </div>
-            </section>
+          {activePage !== "markets" && (
+  <>
 
             <section className="ai-section" id="ai">
               <div className="ai-card">
@@ -519,7 +532,6 @@ async function handleEmailUpdate(event) {
                 <div className="ai-decoration">N</div>
               </div>
             </section>
-          </div>
                               <section className="profile-section" id="profile">
             <div className="profile-card">
               <div className="profile-heading">
@@ -687,14 +699,41 @@ async function handleEmailUpdate(event) {
             </div>
           </section>
 
-          <footer className="footer">
+                    <footer className="footer">
             <span>© 2026 NOVA TRADE PRO</span>
             <span>
               <ShieldCheck size={14} /> Mode démonstration · Aucun fonds réel
             </span>
             <span>Conçu pour la nouvelle génération.</span>
           </footer>
+                      </>
+)}
         </div>
+      )}
+
+      {activePage === "portfolio" && (
+        <div className="dashboard">
+          <PortfolioPanel user={user} />
+        </div>
+      )}
+
+      {activePage === "live" && (
+        <div className="dashboard">
+          <LiveAccountPanel user={user} />
+        </div>
+      )}
+      
+
+      {activePage === "activity" && (
+        <div className="dashboard">
+          <ActivityPanel user={user} />
+        </div>
+      )}
+      {activePage === "admin" && isAdmin && (
+        <div className="dashboard">
+          <AdminPanel user={user} />
+        </div>
+      )}
       </section>
     </main>
   );
