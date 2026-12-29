@@ -53,6 +53,39 @@ function isAuthorized(request) {
     timingSafeEqual(supplied, expected)
   );
 }
+async function acquireDepositMonitorLock(lockRef, token) {
+  return adminDb.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(lockRef);
+    const current = snapshot.exists ? snapshot.data() : {};
+
+    if (
+      Number(current.leaseUntilMs || 0) > Date.now()
+    ) {
+      return false;
+    }
+
+    transaction.set(lockRef, {
+      token,
+      leaseUntilMs: Date.now() + LOCK_LEASE_MS,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    return true;
+  });
+}
+
+async function releaseDepositMonitorLock(lockRef, token) {
+  await adminDb.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(lockRef);
+
+    if (
+      snapshot.exists &&
+      snapshot.data().token === token
+    ) {
+      transaction.delete(lockRef);
+    }
+  });
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
