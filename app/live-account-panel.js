@@ -525,57 +525,73 @@ useEffect(() => {
           </div>
               
 <div style={{ ...cardStyle, marginBottom: "16px" }}>
-  <h2 style={{ marginTop: 0 }}>Recevoir des cryptomonnaies</h2>
+  <h2 style={{ marginTop: 0 }}>Dépôt</h2>
 
   <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
-    Votre adresse personnelle pour recevoir des USDT et USDC
-    sur BNB Smart Chain.
+    Déposez des USDT ou USDC sur votre compte Live.
   </p>
 
-  {!depositAddress ? (
+  {!depositOpen ? (
     <button
-      onClick={handleGenerateAddress}
-      disabled={addressLoading}
+      onClick={handleOpenDeposit}
       style={buttonStyle}
     >
-      {addressLoading
-        ? "Génération en cours..."
-        : "Obtenir mon adresse de dépôt"}
+      Déposer
     </button>
   ) : (
     <>
-      <p style={mutedStyle}>VOTRE ADRESSE BNB</p>
-
-      <div style={{
-        padding: "14px",
-        background: "#0b1422",
-        border: "1px solid #30415a",
-        borderRadius: "10px",
-        overflowWrap: "anywhere",
-        lineHeight: 1.7
-      }}>
-        {depositAddress}
-      </div>
-
       <button
-        onClick={handleCopyAddress}
-        style={{ ...buttonStyle, marginTop: "12px" }}
+        onClick={() => setDepositOpen(false)}
+        style={buttonStyle}
       >
-        {copied ? "Adresse copiée" : "Copier l'adresse"}
+        Fermer
       </button>
+
+      {addressLoading && (
+        <p style={mutedStyle}>
+          Récupération de votre adresse de dépôt...
+        </p>
+      )}
+
+      {depositAddress && (
+        <>
+          <p style={mutedStyle}>VOTRE ADRESSE BNB</p>
+
+          <div style={{
+            padding: "14px",
+            background: "#0b1422",
+            border: "1px solid #30415a",
+            borderRadius: "10px",
+            overflowWrap: "anywhere",
+            lineHeight: 1.7
+          }}>
+            {depositAddress}
+          </div>
+
+          <button
+            onClick={handleCopyAddress}
+            style={{ ...buttonStyle, marginTop: "12px" }}
+          >
+            {copied ? "Adresse copiée" : "Copier l'adresse"}
+          </button>
+        </>
+      )}
+
+      {addressError && (
+        <p style={{ color: "#ffb4b4", marginTop: "12px" }}>
+          {addressError}
+        </p>
+      )}
+
+      <p style={{ ...mutedStyle, marginTop: "16px" }}>
+        Réseau : BNB Smart Chain · BEP-20
+      </p>
+
+      <p style={mutedStyle}>
+        Actifs acceptés : USDT et USDC
+      </p>
     </>
   )}
-
-  {addressError && (
-    <p style={{ color: "#ffb4b4", marginTop: "12px" }}>
-      {addressError}
-    </p>
-  )}
-
-  <p style={{ ...mutedStyle, marginTop: "16px" }}>
-    Réseau : BNB Smart Chain · BEP-20
-  </p>
-  <p style={mutedStyle}>Actifs : USDT et USDC</p>
 </div>
     <div style={{ ...cardStyle, marginBottom: "16px" }}>
   <h2 style={{ marginTop: 0 }}>Historique des dépôts</h2>
