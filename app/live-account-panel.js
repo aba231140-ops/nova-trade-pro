@@ -549,15 +549,52 @@ useEffect(() => {
         Fermer
       </button>
 
+      <label style={fieldLabelStyle}>
+        Sélectionner l'actif à déposer
+      </label>
+
+      <select
+        value={depositAsset}
+        onChange={(event) => setDepositAsset(event.target.value)}
+        style={fieldStyle}
+      >
+        <option value="USDT">USDT · Tether</option>
+        <option value="USDC">USDC · USD Coin</option>
+      </select>
+
       {addressLoading && (
         <p style={mutedStyle}>
-          Récupération de votre adresse de dépôt...
+          Récupération de votre adresse...
         </p>
       )}
 
       {depositAddress && (
         <>
-          <p style={mutedStyle}>VOTRE ADRESSE BNB</p>
+          <div style={{
+            display: "flex",
+            justifyContent: "center",
+            padding: "20px",
+            marginTop: "18px",
+            background: "#ffffff",
+            borderRadius: "12px"
+          }}>
+            <QRCodeSVG
+              value={depositAddress}
+              size={210}
+              level="H"
+              includeMargin
+            />
+          </div>
+
+          <p style={{
+            textAlign: "center",
+            color: "#aebbd0",
+            marginTop: "16px"
+          }}>
+            Scanner pour envoyer {depositAsset}
+          </p>
+
+          <p style={mutedStyle}>VOTRE ADRESSE DE DÉPÔT</p>
 
           <div style={{
             padding: "14px",
@@ -576,6 +613,24 @@ useEffect(() => {
           >
             {copied ? "Adresse copiée" : "Copier l'adresse"}
           </button>
+
+          <div style={{
+            marginTop: "18px",
+            padding: "14px",
+            border: "1px solid #66502c",
+            borderRadius: "10px",
+            background: "#171b24"
+          }}>
+            <strong style={{ color: "#f6c76b" }}>
+              Attention au réseau
+            </strong>
+
+            <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
+              Envoyez uniquement {depositAsset} sur BNB Smart Chain
+              (BEP-20). Vérifiez le réseau et l'actif avant de confirmer
+              votre transaction.
+            </p>
+          </div>
         </>
       )}
 
@@ -587,10 +642,6 @@ useEffect(() => {
 
       <p style={{ ...mutedStyle, marginTop: "16px" }}>
         Réseau : BNB Smart Chain · BEP-20
-      </p>
-
-      <p style={mutedStyle}>
-        Actifs acceptés : USDT et USDC
       </p>
     </>
   )}
