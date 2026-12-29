@@ -53,14 +53,14 @@ function getWithdrawalStatusLabel(status) {
   switch (status) {
     case "pending_review":
       return "En attente de vérification";
-    default:
-      return status || "Statut indisponible";
-  }
-}
-function getDepositStatusLabel(status) {
-  switch (status) {
-    case "credited":
-      return "Dépôt crédité";
+    case "approved":
+      return "Demande approuvée";
+    case "rejected":
+      return "Demande refusée";
+    case "completed":
+      return "Retrait terminé";
+    case "reconciliation_required":
+      return "Vérification en cours";
     default:
       return status || "Statut indisponible";
   }
@@ -69,10 +69,20 @@ function getDepositStatusLabel(status) {
 function getWithdrawalExecutionLabel(execution) {
   switch (execution) {
     case "not_submitted":
-      return "Transaction blockchain non envoyée";
+      return "En attente de traitement";
+    case "awaiting_engine":
+      return "En attente d'exécution";
+    case "submitting":
+      return "Traitement en cours";
+    case "completed":
+      return "Transaction confirmée";
+    case "reconciliation_required":
+      return "Contrôle complémentaire nécessaire";
+    case "failed":
+      return "Échec du traitement";
     default:
       return execution
-        ? `Exécution : ${execution}`
+        ? `État : ${execution}`
         : "État d'exécution indisponible";
   }
 }
