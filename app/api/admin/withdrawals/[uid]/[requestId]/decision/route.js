@@ -66,7 +66,7 @@ export async function POST(request, context) {
         throw new Error("WITHDRAWAL_OWNERSHIP_INVALID");
       }
 
-      if (withdrawal.status !== "pending_review") {
+            if (withdrawal.status !== "pending_review") {
         if (
           (decision === "approve" && withdrawal.status === "approved") ||
           (decision === "reject" && withdrawal.status === "rejected")
@@ -75,6 +75,28 @@ export async function POST(request, context) {
         }
 
         throw new Error("WITHDRAWAL_ALREADY_DECIDED");
+      }
+
+      if (decision === "approve") {
+        const preflightAt =
+          withdrawal.preflightValidatedAt?.toMillis?.() ?? 0;
+
+        const preflightIsFresh =
+          preflightAt > 0 &&
+          Date.now() - preflightAt <= 5 * 60 * 1000;
+
+        const preflightMatches =
+          withdrawal.preflightStatus === "validated" &&
+          withdrawal.preflightAsset === withdrawal.asset &&
+          withdrawal.preflightAmountUnits === withdrawal.amountUnits &&
+          withdrawal.preflightFeeUnits === withdrawal.feeUnits &&
+          withdrawal.preflightSourceAddress === withdrawal.sourceAddress &&
+          withdrawal.preflightDestinationAddress === withdrawal.destinationAddress &&
+          withdrawal.preflightSourceAddressIndex === withdrawal.sourceAddressIndex;
+
+        if (!preflightIsFresh || !preflightMatches) {
+          throw new Error("WITHDRAWAL_PREFLIGHT_REQUIRED");
+        }
       }
 
       const now = FieldValue.serverTimestamp();
