@@ -826,6 +826,72 @@ useEffect(() => {
 }}>
   {getWithdrawalExecutionLabel(withdrawal.execution)}
 </p>
+  
+{withdrawal.netTransferTxHash && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+    overflowWrap: "anywhere",
+    marginTop: "8px",
+  }}>
+    Transaction du retrait :{" "}
+    <a
+      href={`https://bscscan.com/tx/${withdrawal.netTransferTxHash}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ color: "#65aaff" }}
+    >
+      Voir sur BscScan
+    </a>
+  </p>
+)}
+
+{withdrawal.commissionTxHash && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+    overflowWrap: "anywhere",
+  }}>
+    Transaction de commission :{" "}
+    <a
+      href={`https://bscscan.com/tx/${withdrawal.commissionTxHash}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ color: "#65aaff" }}
+    >
+      Voir sur BscScan
+    </a>
+  </p>
+)}
+
+{withdrawal.fundingTxHash && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+    overflowWrap: "anywhere",
+  }}>
+    Frais réseau :{" "}
+    <a
+      href={`https://bscscan.com/tx/${withdrawal.fundingTxHash}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ color: "#65aaff" }}
+    >
+      Voir sur BscScan
+    </a>
+  </p>
+)}
+
+{withdrawal.executionCompletedAt && (
+  <p style={{
+    color: "#8d9bb5",
+    fontSize: "12px",
+  }}>
+    Retrait confirmé le :{" "}
+    {new Date(withdrawal.executionCompletedAt).toLocaleString("fr-FR")}
+  </p>
+)}
+
 
         <p style={{
           color: "#8d9bb5",
