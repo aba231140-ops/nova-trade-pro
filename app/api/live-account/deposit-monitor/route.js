@@ -812,9 +812,6 @@ export async function POST(request) {
     let credited = 0;
     let detected = 0;
 
-    const depositAddresses = [...addressOwners.keys()];
-    const ADDRESS_BATCH_SIZE = 50;
-
     for (
       let offset = 0;
       offset < depositAddresses.length;
