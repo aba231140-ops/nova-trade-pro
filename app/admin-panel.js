@@ -691,8 +691,6 @@ export default function AdminPanel({ user }) {
                             {check.data.asset}
                           </div>
                         </div>
-
-                        <div>
                                                   <div>
                           <div style={styles.muted}>Montant brut</div>
                           <div style={styles.value}>
