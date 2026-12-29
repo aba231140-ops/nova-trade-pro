@@ -38,8 +38,9 @@ export async function GET(request) {
         network: data.network,
         status: data.status,
         transactionHash: data.transactionHash,
-        blockNumber: data.blockNumber,
-        createdAt:
+blockNumber: data.blockNumber,
+confirmations: data.confirmations,
+createdAt:
           data.createdAt?.toDate?.()?.toISOString() ?? null,
       };
     });
