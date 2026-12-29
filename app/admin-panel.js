@@ -180,6 +180,14 @@ setLoadError("");
   }
 
   async function handleDecision(withdrawal, decision) {
+        const key = `${withdrawal.uid}-${withdrawal.id}`;
+
+    if (decision === "approve" && !preflightById[key]?.data) {
+      setMessage(
+        "Veuillez d'abord cliquer sur Préparer et attendre la validation du contrôle préalable."
+      );
+      return;
+    }
     const action = decision === "approve" ? "approuver" : "rejeter";
 
     if (!window.confirm(`Confirmer la décision : ${action} ce retrait ?`)) {
