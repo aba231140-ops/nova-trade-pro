@@ -128,18 +128,6 @@ function getWithdrawalExecutionLabel(execution) {
         : "État d'exécution indisponible";
   }
 }
-function getDepositStatusLabel(status) {
-  switch (status) {
-    case "credited":
-      return "Dépôt crédité";
-    case "pending":
-      return "En attente de confirmation";
-    case "confirming":
-      return "Confirmations en cours";
-    default:
-      return status || "Statut indisponible";
-  }
-}
 
 export default function LiveAccountPanel({ user }) {
   const [account, setAccount] = useState(null);
