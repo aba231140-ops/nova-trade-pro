@@ -455,17 +455,29 @@ export async function POST(request) {
   }
 
   try {
-    const rpcUrl =
-      process.env.BNB_RPC_URL ||
-      "https://bsc-dataseed.binance.org";
+      const lockRef = adminDb
+    .collection("depositMonitorLocks")
+    .doc("bnb");
 
-    const provider = new JsonRpcProvider(
-      rpcUrl,
-      CHAIN_ID,
-      {
-        batchMaxCount: 1,
-      }
+  const lockToken = randomUUID();
+  let lockAcquired = false;
+
+  try {
+    lockAcquired = await acquireDepositMonitorLock(
+      lockRef,
+      lockToken
     );
+
+    if (!lockAcquired) {
+      return Response.json({
+        success: true,
+        skipped: true,
+        reason: "already_running",
+        message: "Une surveillance des dépôts est déjà en cours.",
+      });
+    }
+
+    const rpcUrl =
 
     const latestBlock = await provider.getBlockNumber();
 
