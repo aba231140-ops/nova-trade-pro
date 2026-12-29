@@ -1,5 +1,5 @@
 
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, randomUUID } from "node:crypto";
 import {
   JsonRpcProvider,
   Interface,
