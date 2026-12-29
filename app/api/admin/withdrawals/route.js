@@ -1,3 +1,4 @@
+
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
@@ -27,7 +28,7 @@ export async function GET(request) {
 
     const snapshot = await adminDb
       .collectionGroup("withdrawals")
-      .where("status", "==", "pending_review")
+      .where("status", "in", ["pending_review", "approved"])
       .limit(100)
       .get();
 
@@ -41,10 +42,15 @@ export async function GET(request) {
         amount: data.amount,
         feeAmount: data.feeAmount,
         netAmount: data.netAmount,
+        amountUnits: data.amountUnits,
+        feeUnits: data.feeUnits,
         destinationAddress: data.destinationAddress,
         sourceAddress: data.sourceAddress ?? null,
+        sourceAddressIndex: data.sourceAddressIndex,
+        chainId: data.chainId,
         network: data.network,
         status: data.status,
+        execution: data.execution ?? null,
         createdAt:
           data.createdAt?.toDate?.()?.toISOString() ?? null,
       };
