@@ -442,7 +442,171 @@ async function creditDeposit(
     return true;
   });
 }
+async function recordPendingDeposit(
+  log,
+  token,
+  addressOwners,
+  latestBlock
+) {
+  const parsed = TRANSFER_INTERFACE.parseLog({
+    topics: log.topics,
+    data: log.data,
+  });
 
+  const recipient = parsed.args.to.toLowerCase();
+  const owner = addressOwners.get(recipient);
+
+  if (!owner || parsed.args.value <= 0n) {
+    return false;
+  }
+
+  const depositId =
+    `${CHAIN_ID}_${log.transactionHash}_${log.index}`;
+
+  const accountRef = adminDb
+    .collection("liveAccounts")
+    .doc(owner.uid);
+
+  const creditedRef = adminDb
+    .collection("liveDeposits")
+    .doc(depositId);
+
+  const pendingRef = adminDb
+    .collection("livePendingDeposits")
+    .doc(depositId);
+
+  const historyRef = accountRef
+    .collection("deposits")
+    .doc(depositId);
+
+  const confirmations = Math.max(
+    1,
+    latestBlock - log.blockNumber + 1
+  );
+
+  const status = confirmations <= 1
+    ? "detected"
+    : confirmations >= CONFIRMATIONS
+      ? "confirmations_reached"
+      : "confirming";
+
+  return adminDb.runTransaction(async (transaction) => {
+    const [
+      creditedSnapshot,
+      pendingSnapshot,
+      accountSnapshot,
+    ] = await Promise.all([
+      transaction.get(creditedRef),
+      transaction.get(pendingRef),
+      transaction.get(accountRef),
+    ]);
+
+    if (
+      creditedSnapshot.exists ||
+      pendingSnapshot.exists ||
+      !accountSnapshot.exists
+    ) {
+      return false;
+    }
+
+    if (
+      accountSnapshot.data().depositAddress?.toLowerCase()
+      !== recipient
+    ) {
+      return false;
+    }
+
+    const deposit = {
+      ownerUid: owner.uid,
+      accountType: "live",
+      network: "BNB Smart Chain",
+      chainId: CHAIN_ID,
+      asset: token.symbol,
+      tokenContract: log.address,
+      from: parsed.args.from,
+      to: parsed.args.to,
+      amount: formatUnits(parsed.args.value, token.decimals),
+      amountUnits: parsed.args.value.toString(),
+      transactionHash: log.transactionHash,
+      blockNumber: log.blockNumber,
+      logIndex: log.index,
+      confirmations,
+      status,
+      createdAt: FieldValue.serverTimestamp(),
+    };
+
+    transaction.set(pendingRef, deposit);
+    transaction.set(historyRef, deposit);
+
+    return true;
+  });
+}
+
+async function refreshPendingDeposits(latestBlock) {
+  const snapshot = await adminDb
+    .collection("livePendingDeposits")
+    .where("status", "in", [
+      "detected",
+      "confirming",
+      "confirmations_reached",
+    ])
+    .limit(200)
+    .get();
+
+  if (snapshot.empty) return 0;
+
+  const batch = adminDb.batch();
+  let updated = 0;
+
+  for (const doc of snapshot.docs) {
+    const deposit = doc.data();
+
+    if (!deposit.ownerUid || !Number.isSafeInteger(deposit.blockNumber)) {
+      continue;
+    }
+
+    const confirmations = Math.max(
+      1,
+      latestBlock - deposit.blockNumber + 1
+    );
+
+    const status = confirmations <= 1
+      ? "detected"
+      : confirmations >= CONFIRMATIONS
+        ? "confirmations_reached"
+        : "confirming";
+
+    if (
+      confirmations === deposit.confirmations &&
+      status === deposit.status
+    ) {
+      continue;
+    }
+
+    const historyRef = adminDb
+      .collection("liveAccounts")
+      .doc(deposit.ownerUid)
+      .collection("deposits")
+      .doc(doc.id);
+
+    const update = {
+      confirmations,
+      status,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    batch.set(doc.ref, update, { merge: true });
+    batch.set(historyRef, update, { merge: true });
+
+    updated += 1;
+  }
+
+  if (updated > 0) {
+    await batch.commit();
+  }
+
+  return updated;
+}
 
 export async function POST(request) {
   if (!isAuthorized(request)) {
