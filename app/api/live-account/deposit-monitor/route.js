@@ -418,22 +418,25 @@ async function creditDeposit(
     );
 
     const deposit = {
-      ownerUid: owner.uid,
-      accountType: "live",
-      network: "BNB Smart Chain",
-      chainId: CHAIN_ID,
-      asset: symbol,
-      tokenContract: log.address,
-      from: parsed.args.from,
-      to: parsed.args.to,
-      amount,
-      amountUnits: amountUnits.toString(),
-      transactionHash: log.transactionHash,
-      blockNumber: log.blockNumber,
-      logIndex: log.index,
-      status: "credited",
-      createdAt: FieldValue.serverTimestamp(),
-    };
+  ownerUid: owner.uid,
+  accountType: "live",
+  network: "BNB Smart Chain",
+  chainId: CHAIN_ID,
+  asset: symbol,
+  tokenContract: log.address,
+  from: parsed.args.from,
+  to: parsed.args.to,
+  amount,
+  amountUnits: amountUnits.toString(),
+  transactionHash: log.transactionHash,
+  blockNumber: log.blockNumber,
+  logIndex: log.index,
+  confirmations: CONFIRMATIONS,
+  status: "credited",
+  createdAt: pendingSnapshot.exists
+    ? pendingSnapshot.data().createdAt
+    : FieldValue.serverTimestamp(),
+};
 
     transaction.update(accountRef, {
       [`balances.${symbol}`]: updatedBalance,
