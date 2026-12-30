@@ -106,6 +106,22 @@ function getWithdrawalStatusStyle(status) {
       };
   }
 }
+function getWithdrawalStatusLabel(status) {
+  switch (status) {
+    case "pending_review":
+      return "En attente de vérification";
+    case "approved":
+      return "Demande approuvée";
+    case "rejected":
+      return "Demande refusée";
+    case "completed":
+      return "Retrait terminé";
+    case "reconciliation_required":
+      return "Vérification en cours";
+    default:
+      return status || "Statut indisponible";
+  }
+}
 
 
 function getWithdrawalExecutionLabel(execution) {
