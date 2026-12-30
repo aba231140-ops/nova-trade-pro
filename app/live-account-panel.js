@@ -133,6 +133,7 @@ export default function LiveAccountPanel({ user }) {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeSection, setActiveSection] = useState("portfolio");
   const [withdrawals, setWithdrawals] = useState([]);
 const [withdrawalsLoading, setWithdrawalsLoading] = useState(true);
 const [withdrawalsError, setWithdrawalsError] = useState("");
