@@ -163,6 +163,7 @@ const [withdrawalMessage, setWithdrawalMessage] = useState("");
 const [withdrawalError, setWithdrawalError] = useState("");
   const [depositAddress, setDepositAddress] = useState("");
   const [depositOpen, setDepositOpen] = useState(false);
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false);
   const [depositAsset, setDepositAsset] = useState("USDT");
 const [addressLoading, setAddressLoading] = useState(false);
 const [addressError, setAddressError] = useState("");
