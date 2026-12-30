@@ -971,8 +971,6 @@ useEffect(() => {
       <p style={{ color: "#8d9bb5" }}>
         Aucune demande de retrait pour le moment.
       </p>
-    )}
-    </>
   )}
 
   {!withdrawalsLoading &&
