@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 const CHAIN_ID = 56;
 const CONFIRMATIONS = 15;
 const MAX_BLOCK_RANGE = 10;
+const BLOCKS_PER_RUN = 50;
 const RPC_RETRIES = 4;
 const LOCK_LEASE_MS = 5 * 60 * 1000;
 
