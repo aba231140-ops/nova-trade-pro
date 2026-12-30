@@ -501,6 +501,8 @@ useEffect(() => {
     Activité
   </button>
 </div>
+      {activeSection === "portfolio" && (
+  <>
           <div style={{
             ...cardStyle,
             marginBottom: "16px",
