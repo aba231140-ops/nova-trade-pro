@@ -654,15 +654,27 @@ export async function POST(request) {
       });
     }
 
-    const rpcUrl =
-      process.env.BNB_RPC_URL ||
-      "https://bsc-dataseed.binance.org";
+    const rpcUrl = process.env.NOVA_RPC_GATEWAY_URL;
+const rpcSecret = process.env.NOVA_RPC_GATEWAY_SECRET;
 
-    const provider = new JsonRpcProvider(
-      rpcUrl,
-      CHAIN_ID,
-      { batchMaxCount: 1 }
-    );
+if (!rpcUrl || !rpcSecret) {
+  throw new Error(
+    "Configuration NOVA RPC GATEWAY incomplète."
+  );
+}
+
+const rpcRequest = new FetchRequest(rpcUrl);
+
+rpcRequest.setHeader(
+  "Authorization",
+  `Bearer ${rpcSecret}`
+);
+
+const provider = new JsonRpcProvider(
+  rpcRequest,
+  CHAIN_ID,
+  { batchMaxCount: 1 }
+);
 
     const latestBlock = await provider.getBlockNumber();
     const safeBlock = latestBlock - CONFIRMATIONS + 1;
