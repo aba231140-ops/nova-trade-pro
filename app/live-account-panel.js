@@ -454,6 +454,53 @@ useEffect(() => {
 
       {!loading && account && (
         <>
+        <div style={{
+  display: "flex",
+  gap: "10px",
+  padding: "6px",
+  marginBottom: "22px",
+  background: "#0b1422",
+  border: "1px solid #263247",
+  borderRadius: "12px",
+}}>
+  <button
+    type="button"
+    onClick={() => setActiveSection("portfolio")}
+    style={{
+      flex: 1,
+      padding: "13px",
+      border: "none",
+      borderRadius: "9px",
+      background: activeSection === "portfolio"
+        ? "linear-gradient(135deg, #176b58, #164b46)"
+        : "transparent",
+      color: "#ffffff",
+      fontWeight: 700,
+      cursor: "pointer",
+    }}
+  >
+    Portefeuille
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setActiveSection("activity")}
+    style={{
+      flex: 1,
+      padding: "13px",
+      border: "none",
+      borderRadius: "9px",
+      background: activeSection === "activity"
+        ? "linear-gradient(135deg, #176b58, #164b46)"
+        : "transparent",
+      color: "#ffffff",
+      fontWeight: 700,
+      cursor: "pointer",
+    }}
+  >
+    Activité
+  </button>
+</div>
           <div style={{
             ...cardStyle,
             marginBottom: "16px",
