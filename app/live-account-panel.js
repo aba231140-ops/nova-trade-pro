@@ -972,6 +972,8 @@ useEffect(() => {
         Aucune demande de retrait pour le moment.
       </p>
     )}
+    </>
+  )}
 
   {!withdrawalsLoading &&
     withdrawals.map((withdrawal) => (
