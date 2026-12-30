@@ -700,6 +700,8 @@ useEffect(() => {
     </>
   )}
 </div>
+      </>
+)}
     <div style={{ ...cardStyle, marginBottom: "16px" }}>
   <h2 style={{ marginTop: 0 }}>Historique des dépôts</h2>
 
