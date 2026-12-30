@@ -702,6 +702,8 @@ useEffect(() => {
 </div>
       </>
 )}
+  {activeSection === "activity" && (
+  <>
     <div style={{ ...cardStyle, marginBottom: "16px" }}>
   <h2 style={{ marginTop: 0 }}>Historique des dépôts</h2>
 
@@ -813,6 +815,8 @@ useEffect(() => {
     </div>
   ))}
     </div>
+      </>
+)}
     
 <div style={{ ...cardStyle, marginBottom: "16px" }}>
   <h2 style={{ marginTop: 0 }}>Effectuer un retrait</h2>
