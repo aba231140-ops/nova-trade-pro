@@ -827,6 +827,29 @@ useEffect(() => {
   <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
     Demandez un retrait de vos USDT ou USDC vers une adresse BNB Chain.
   </p>
+        {!withdrawalOpen && (
+    <button
+      type="button"
+      onClick={() => setWithdrawalOpen(true)}
+      style={buttonStyle}
+    >
+      Retirer des fonds
+    </button>
+  )}
+
+  {withdrawalOpen && (
+    <>
+      <button
+        type="button"
+        onClick={() => setWithdrawalOpen(false)}
+        style={{
+          ...buttonStyle,
+          marginBottom: "14px",
+          background: "#263247",
+        }}
+      >
+        Fermer le formulaire
+      </button>
 
   <form onSubmit={handleWithdrawalSubmit}>
     <label style={fieldLabelStyle}>Actif à retirer</label>
