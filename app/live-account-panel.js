@@ -1116,6 +1116,8 @@ useEffect(() => {
 </div>
         </>
 )}
+  {activeSection === "portfolio" && (
+  <>
 
 
 
@@ -1140,6 +1142,8 @@ useEffect(() => {
     </section>
   );
 }
+  </>
+)}
 
 const cardStyle = {
   background: "#111b2b",
