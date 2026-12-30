@@ -833,48 +833,59 @@ latestBlock,
     }
 
     const toBlock = Math.min(
-      safeBlock,
-      fromBlock + MAX_BLOCK_RANGE - 1
-    );
+  safeBlock,
+  fromBlock + BLOCKS_PER_RUN - 1
+);
 
-    let credited = 0;
-    let detected = 0;
+let credited = 0;
+let detected = 0;
 
-    for (
-      let offset = 0;
-      offset < depositAddresses.length;
-      offset += ADDRESS_BATCH_SIZE
-    ) {
-      const addressBatch = depositAddresses
-        .slice(offset, offset + ADDRESS_BATCH_SIZE)
-        .map((address) => zeroPadValue(address, 32));
+for (
+  let rangeFromBlock = fromBlock;
+  rangeFromBlock <= toBlock;
+  rangeFromBlock += MAX_BLOCK_RANGE
+) {
+  const rangeToBlock = Math.min(
+    toBlock,
+    rangeFromBlock + MAX_BLOCK_RANGE - 1
+  );
 
-      for (const [contract, token] of Object.entries(TOKENS)) {
-        const logs = await getLogsSafely(
-          provider,
-          {
-            address: contract,
-            topics: [TRANSFER_TOPIC, null, addressBatch],
-          },
-          fromBlock,
-          toBlock
+  for (
+    let offset = 0;
+    offset < depositAddresses.length;
+    offset += ADDRESS_BATCH_SIZE
+  ) {
+    const addressBatch = depositAddresses
+      .slice(offset, offset + ADDRESS_BATCH_SIZE)
+      .map((address) => zeroPadValue(address, 32));
+
+    for (const [contract, token] of Object.entries(TOKENS)) {
+      const logs = await getLogsSafely(
+        provider,
+        {
+          address: contract,
+          topics: [TRANSFER_TOPIC, null, addressBatch],
+        },
+        rangeFromBlock,
+        rangeToBlock
+      );
+
+      detected += logs.length;
+
+      for (const log of logs) {
+        const wasCredited = await creditDeposit(
+          log,
+          token,
+          addressOwners
         );
 
-        detected += logs.length;
-
-        for (const log of logs) {
-          const wasCredited = await creditDeposit(
-            log,
-            token,
-            addressOwners
-          );
-
-          if (wasCredited) {
-            credited += 1;
-          }
+        if (wasCredited) {
+          credited += 1;
         }
       }
     }
+  }
+}
 
     await adminDb.runTransaction(async (transaction) => {
       const current = await transaction.get(stateRef);
