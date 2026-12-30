@@ -2,9 +2,10 @@
 import { timingSafeEqual, randomUUID } from "node:crypto";
 import {
   JsonRpcProvider,
+  FetchRequest,
   Interface,
   formatUnits,
-    parseUnits,
+  parseUnits,
   zeroPadValue,
 } from "ethers";
 import { adminDb } from "@/lib/firebase-admin";
