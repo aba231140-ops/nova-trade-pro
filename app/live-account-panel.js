@@ -948,9 +948,9 @@ useEffect(() => {
       {withdrawalError}
     </p>
   )}
-</div>
       </>
-)}
+  )}
+</div>
   {activeSection === "activity" && (
   <>
 
