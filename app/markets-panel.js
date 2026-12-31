@@ -88,7 +88,12 @@ function mergeCandles(existing = [], incoming = []) {
 
 
 
-function CandleChart({ candles = [] }) {
+function CandleChart({
+  candles = [],
+  onLoadOlder,
+  loadingOlder = false,
+  hasMore = true,
+}) {
   const [visibleCount, setVisibleCount] = useState(50);
   const [startIndex, setStartIndex] = useState(0);
   const [followLatest, setFollowLatest] = useState(true);
