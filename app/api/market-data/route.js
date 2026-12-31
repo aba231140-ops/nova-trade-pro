@@ -147,9 +147,24 @@ export async function GET(request) {
     const tickerPath =
       "tickers?instType=SPOT";
 
-    const candlePath =
-      `candles?instId=${encodeURIComponent(instrument)}` +
-      `&bar=${encodeURIComponent(bar)}&limit=100`;
+    const after = searchParams.get("after");
+const before = searchParams.get("before");
+
+const candleParams = new URLSearchParams({
+  instId: instrument,
+  bar,
+  limit: "100",
+});
+
+if (after && /^\d+$/.test(after)) {
+  candleParams.set("after", after);
+}
+
+if (before && /^\d+$/.test(before)) {
+  candleParams.set("before", before);
+}
+
+const candlePath = `candles?${candleParams.toString()}`;
 
     const [tickerData, candleData] = await Promise.all([
       fetchOKX(tickerPath),
