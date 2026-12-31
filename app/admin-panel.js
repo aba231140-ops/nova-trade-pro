@@ -119,6 +119,101 @@ export default function AdminPanel({ user }) {
   useEffect(() => {
     loadWithdrawals();
   }, [loadWithdrawals]);
+    const loadLiveMarkets = useCallback(async () => {
+    if (!user) {
+      setMarketsLoading(false);
+      return;
+    }
+
+    setMarketsLoading(true);
+    setMarketsError("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch("/api/admin/live-spot-markets", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Impossible de charger les marchés LIVE."
+        );
+      }
+
+      setLiveMarkets(data.markets || []);
+    } catch (error) {
+      setMarketsError(
+        error.message || "Erreur de chargement des marchés."
+      );
+    } finally {
+      setMarketsLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadLiveMarkets();
+  }, [loadLiveMarkets]);
+
+  async function handleMarketToggle(market) {
+    const enabled = !market.enabled;
+
+    if (
+      enabled &&
+      !window.confirm(
+        `Confirmer l'activation de ${market.baseAsset}/USDT ? Le serveur vérifiera les conditions techniques avant toute activation.`
+      )
+    ) {
+      return;
+    }
+
+    setMarketProcessingId(market.id);
+    setMarketMessage("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch("/api/admin/live-spot-markets", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          marketId: market.id,
+          enabled,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Modification du marché impossible."
+        );
+      }
+
+      setMarketMessage(
+        enabled
+          ? `${market.baseAsset}/USDT activé.`
+          : `${market.baseAsset}/USDT désactivé.`
+      );
+
+      await loadLiveMarkets();
+    } catch (error) {
+      setMarketMessage(
+        error.message || "Impossible de modifier ce marché."
+      );
+    } finally {
+      setMarketProcessingId(null);
+    }
+  }
 
   async function handlePreflight(withdrawal) {
     const key = `${withdrawal.uid}-${withdrawal.id}`;
