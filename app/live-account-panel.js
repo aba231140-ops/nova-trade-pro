@@ -375,6 +375,23 @@ useEffect(() => {
       maximumFractionDigits: 6,
     });
   const withdrawalPreview = calculateWithdrawalPreview(withdrawalAmount);
+  const activityItems = [
+  ...deposits.map((item) => ({
+    ...item,
+    activityType: "deposit",
+    activityTimestamp: item.createdAt
+      ? Date.parse(item.createdAt) || 0
+      : 0,
+  })),
+
+  ...withdrawals.map((item) => ({
+    ...item,
+    activityType: "withdrawal",
+    activityTimestamp: item.createdAt
+      ? Date.parse(item.createdAt) || 0
+      : 0,
+  })),
+].sort((a, b) => b.activityTimestamp - a.activityTimestamp);
   
 useEffect(() => {
   let active = true;
