@@ -28,6 +28,7 @@ import {
 } from "@/lib/auth";
 
 import TradingPanel from "./trading-panel";
+import LiveSpotMarketsPanel from "./live-spot-markets-panel";
 import PortfolioPanel from "./portfolio-panel";
 import ActivityPanel from "./activity-panel";
 import LiveAccountPanel from "./live-account-panel";
