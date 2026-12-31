@@ -69,6 +69,7 @@ function SectionTitle({ children, action }) {
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePage, setActivePage] = useState("dashboard");
+  const [selectedMarket, setSelectedMarket] = useState("BTC");
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
