@@ -138,6 +138,12 @@ const [marketFresh, setMarketFresh] = useState(false);
 const [marketUpdatedAt, setMarketUpdatedAt] = useState(null);
 const [marketSource, setMarketSource] = useState(null);
   const [orders, setOrders] = useState([]);
+  
+const [chartCandles, setChartCandles] = useState([]);
+const [chartTimeframe, setChartTimeframe] = useState("1m");
+const [chartStatus, setChartStatus] = useState("connecting");
+const [chartLoading, setChartLoading] = useState(true);
+  
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
