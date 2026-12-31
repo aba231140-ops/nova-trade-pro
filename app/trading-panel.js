@@ -11,7 +11,7 @@ import {
 } from "@/lib/trading";
 
 export default function TradingPanel({ user, initialSymbol = "BTC" }) {
-  const [symbol, setSymbol] = useState("BTC");
+  const [symbol, setSymbol] = useState(initialSymbol);
   const [side, setSide] = useState("buy");
   const [orderType, setOrderType] = useState("market");
   const [quantity, setQuantity] = useState("0.001");
