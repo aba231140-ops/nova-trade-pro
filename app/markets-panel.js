@@ -580,6 +580,7 @@ export default function MarketsPanel({
   const [marketData, setMarketData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dataError, setDataError] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
