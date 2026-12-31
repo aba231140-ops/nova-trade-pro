@@ -521,24 +521,114 @@ useEffect(() => {
 </div>
       {activeSection === "portfolio" && (
   <>
-          <div style={{
-            ...cardStyle,
-            marginBottom: "16px",
-            background: "linear-gradient(135deg, #14263a, #111b2b)"
+                    <div style={{
+            position: "relative",
+            overflow: "hidden",
+            background: "linear-gradient(120deg, #102d3a 0%, #14263a 55%, #17243a 100%)",
+            border: "1px solid #28516a",
+            borderRadius: "18px",
+            padding: "24px",
+            marginBottom: "18px",
           }}>
-            <p style={mutedStyle}>SOLDE TOTAL ESTIMÉ</p>
+            <div style={{
+              position: "absolute",
+              width: "180px",
+              height: "180px",
+              borderRadius: "50%",
+              background: "rgba(65, 190, 150, 0.08)",
+              right: "-55px",
+              top: "-75px",
+            }} />
 
-            <h2 style={{
-              fontSize: "36px",
-              margin: "12px 0",
-              color: "#69d6a4"
+            <div style={{
+              position: "relative",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: "16px",
             }}>
-              ${formatBalance(balances.totalEstimatedUSD)}
-            </h2>
+              <div>
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  letterSpacing: "1.5px",
+                  margin: 0,
+                }}>
+                  VALEUR TOTALE DU PORTEFEUILLE
+                </p>
 
-            <p style={{ color: "#8d9bb5", fontSize: "12px" }}>
-              Estimation nominale basée sur les soldes USDT et USDC.
-            </p>
+                <h2 style={{
+                  fontSize: "38px",
+                  lineHeight: 1.2,
+                  margin: "14px 0 8px",
+                  color: "#ffffff",
+                  fontWeight: 800,
+                }}>
+                  ${formatBalance(balances.totalEstimatedUSD)}
+                </h2>
+
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "12px",
+                  margin: 0,
+                }}>
+                  Solde estimé de votre compte Live
+                </p>
+              </div>
+
+              <div style={{
+                padding: "9px 13px",
+                borderRadius: "10px",
+                background: "rgba(105, 214, 164, 0.12)",
+                border: "1px solid rgba(105, 214, 164, 0.25)",
+                color: "#69d6a4",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.5px",
+              }}>
+                LIVE PORTFOLIO
+              </div>
+            </div>
+
+            <div style={{
+              position: "relative",
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: "12px",
+              marginTop: "24px",
+              paddingTop: "18px",
+              borderTop: "1px solid rgba(174, 199, 220, 0.16)",
+            }}>
+              <div>
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "10px",
+                  letterSpacing: "1px",
+                  margin: "0 0 7px",
+                }}>
+                  ACTIFS DISPONIBLES
+                </p>
+                <strong style={{ color: "#ffffff", fontSize: "15px" }}>
+                  USDT · USDC
+                </strong>
+              </div>
+
+              <div>
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "10px",
+                  letterSpacing: "1px",
+                  margin: "0 0 7px",
+                }}>
+                  RÉSEAU
+                </p>
+                <strong style={{ color: "#ffffff", fontSize: "15px" }}>
+                  BNB Chain
+                </strong>
+              </div>
+            </div>
           </div>
 
           <div style={{
