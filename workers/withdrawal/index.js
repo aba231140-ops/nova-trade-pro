@@ -1201,15 +1201,40 @@ export class WithdrawalState {
           lockReleased = false;
         }
 
+              try {
         await this.state.storage.put("execution", {
-          ...await this.state.storage.get("execution"),
-          walletLockReleased: lockReleased,
-          walletLockReleasePending: !lockReleased,
-          walletLockReleasedAt: lockReleased
-            ? new Date().toISOString()
-            : null
+          requestId,
+          payloadHash,
+          sourceAddress: walletAddress,
+          status: "started",
+          walletLockAcquired: true,
+          startedAt: new Date().toISOString()
         });
-      }
+      } catch {
+        try {
+          await queueStub.fetch(
+            "https://wallet-queue.internal/release",
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json"
+              },
+              body: JSON.stringify({
+                action: "release",
+                requestId
+              })
+            }
+          );
+        } catch {
+          // Le verrou reste conservé si sa libération est incertaine.
+        }
+
+        return json({
+          ok: false,
+          requestId,
+          error: "EXECUTION_STATE_PERSISTENCE_FAILED"
+        }, 503);
+              }
       } catch {
         try {
           await queueStub.fetch(
