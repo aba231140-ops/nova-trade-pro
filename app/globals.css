@@ -1652,5 +1652,245 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* PROFESSIONAL MARKET DETAIL */
+
+.market-detail-panel {
+  margin: 24px 0;
+  padding: 24px;
+  border: 1px solid rgba(130, 149, 247, 0.16);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #111827, #0b1220);
+  color: #f8fafc;
+}
+
+.market-detail-heading,
+.market-detail-identity,
+.market-detail-price-row,
+.market-chart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.market-detail-identity {
+  justify-content: flex-start;
+}
+
+.market-detail-identity h2 {
+  margin: 4px 0;
+  font-size: 23px;
+}
+
+.market-detail-identity small,
+.market-chart-heading span {
+  color: #8d9bb3;
+}
+
+.market-detail-price-row {
+  justify-content: flex-start;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+
+.market-detail-price {
+  font-size: clamp(28px, 5vw, 42px);
+  letter-spacing: -1.5px;
+}
+
+.market-change {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.market-change.positive {
+  color: #16c784;
+}
+
+.market-change.negative {
+  color: #ea3943;
+}
+
+.market-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.market-detail-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+}
+
+.market-detail-stats span {
+  color: #8d9bb3;
+  font-size: 11px;
+}
+
+.market-detail-stats strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.market-chart-heading {
+  margin-bottom: 16px;
+}
+
+.market-chart-heading h3 {
+  margin: 0 0 5px;
+  font-size: 17px;
+}
+
+.market-chart-heading span {
+  font-size: 11px;
+}
+
+.market-chart-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8d9bb3;
+  font-size: 11px;
+}
+
+.market-timeframes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.market-timeframes button {
+  min-width: 42px;
+  padding: 8px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.17);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #aab7ca;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.market-timeframes button.active {
+  border-color: #8295f7;
+  background: rgba(130, 149, 247, 0.16);
+  color: #cbd5ff;
+}
+
+.market-candle-chart {
+  width: 100%;
+  min-height: 260px;
+  padding: 10px 0;
+  overflow: hidden;
+}
+
+.market-candle-chart svg {
+  display: block;
+  width: 100%;
+  height: 300px;
+  overflow: visible;
+}
+
+.market-chart-gridline {
+  stroke: rgba(148, 163, 184, 0.14);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+.market-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #7f8da3;
+  font-size: 10px;
+}
+
+.market-chart-empty,
+.market-chart-error {
+  display: flex;
+  min-height: 260px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  color: #aab7ca;
+  font-size: 13px;
+}
+
+.market-chart-error button {
+  padding: 8px 14px;
+  border: 1px solid rgba(130, 149, 247, 0.4);
+  border-radius: 8px;
+  background: rgba(130, 149, 247, 0.12);
+  color: #dbe3ff;
+  cursor: pointer;
+}
+
+.market-chart-source {
+  margin: 10px 0 0;
+  color: #74839b;
+  font-size: 10px;
+}
+
+.market-refresh-spinning {
+  animation: market-refresh-rotation 1s linear infinite;
+}
+
+@keyframes market-refresh-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.market-row-selected {
+  background: rgba(130, 149, 247, 0.08);
+}
+
+.professional-market-table tbody tr {
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .market-detail-panel {
+    padding: 16px;
+    margin: 18px 0;
+  }
+
+  .market-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .market-detail-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .market-detail-stats > div {
+    padding: 11px;
+  }
+
+  .market-chart-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .market-candle-chart svg {
+    height: 230px;
+  }
+
+  .market-chart-refresh {
+    font-size: 10px;
+  }
+}
+
+
 
 
