@@ -5,17 +5,69 @@ import { FieldValue } from "firebase-admin/firestore";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const USDT_ADDRESS =
+  "0x55d398326f99059fF775485246999027B3197955";
+
 const DEFAULT_MARKETS = [
-  { id: "BTCB_USDT", baseAsset: "BTCB", quoteAsset: "USDT", displayName: "Bitcoin BEP-20" },
-  { id: "ETH_USDT", baseAsset: "ETH", quoteAsset: "USDT", displayName: "Ethereum BEP-20" },
-  { id: "BNB_USDT", baseAsset: "BNB", quoteAsset: "USDT", displayName: "BNB" },
-  { id: "LINK_USDT", baseAsset: "LINK", quoteAsset: "USDT", displayName: "Chainlink BEP-20" },
-  { id: "CAKE_USDT", baseAsset: "CAKE", quoteAsset: "USDT", displayName: "PancakeSwap" },
-  { id: "USDC_USDT", baseAsset: "USDC", quoteAsset: "USDT", displayName: "USD Coin" },
+  {
+    id: "BTCB_USDT",
+    baseAsset: "BTCB",
+    quoteAsset: "USDT",
+    displayName: "Bitcoin BEP-20",
+    baseTokenAddress:
+      "0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c",
+  },
+  {
+    id: "ETH_USDT",
+    baseAsset: "ETH",
+    quoteAsset: "USDT",
+    displayName: "Ethereum BEP-20",
+    baseTokenAddress:
+      "0x2170Ed0880ac9A755fd29B2688956BD959F933F8",
+  },
+  {
+    id: "BNB_USDT",
+    baseAsset: "BNB",
+    quoteAsset: "USDT",
+    displayName: "BNB",
+    baseTokenAddress:
+      "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+  },
+  {
+    id: "LINK_USDT",
+    baseAsset: "LINK",
+    quoteAsset: "USDT",
+    displayName: "Chainlink BEP-20",
+    baseTokenAddress:
+      "0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD",
+  },
+  {
+    id: "CAKE_USDT",
+    baseAsset: "CAKE",
+    quoteAsset: "USDT",
+    displayName: "PancakeSwap",
+    baseTokenAddress:
+      "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82",
+  },
+  {
+    id: "USDC_USDT",
+    baseAsset: "USDC",
+    quoteAsset: "USDT",
+    displayName: "USD Coin",
+    baseTokenAddress:
+      "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+  },
 ];
 
 function jsonError(message, status = 400) {
   return Response.json({ success: false, message }, { status });
+}
+
+function validAddress(value) {
+  return (
+    typeof value === "string" &&
+    /^0x[a-fA-F0-9]{40}$/.test(value)
+  );
 }
 
 async function authenticateAdmin(request) {
@@ -25,7 +77,9 @@ async function authenticateAdmin(request) {
     throw new Error("UNAUTHORIZED");
   }
 
-  const decoded = await adminAuth.verifyIdToken(authorization.slice(7));
+  const decoded = await adminAuth.verifyIdToken(
+    authorization.slice(7)
+  );
 
   if (decoded.admin !== true) {
     throw new Error("ADMIN_REQUIRED");
@@ -47,25 +101,61 @@ async function ensureDefaultMarkets() {
     );
 
     snapshots.forEach((snapshot, index) => {
-      if (snapshot.exists) return;
-
       const market = DEFAULT_MARKETS[index];
+      const reference = references[index];
 
-      transaction.create(references[index], {
-        ...market,
-        chainId: 56,
-        network: "BNB Smart Chain",
-        quoteDecimals: 18,
-        baseTokenAddress: null,
-        quoteTokenAddress: null,
-        baseDecimals: null,
-        contractVerified: false,
-        liquidityVerified: false,
-        enabled: false,
-        status: "pending_verification",
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      if (!snapshot.exists) {
+        transaction.create(reference, {
+          ...market,
+          chainId: 56,
+          network: "BNB Smart Chain",
+          quoteTokenAddress: USDT_ADDRESS,
+          baseDecimals: 18,
+          quoteDecimals: 18,
+          contractVerified: false,
+          liquidityVerified: false,
+          enabled: false,
+          status: "pending_verification",
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        return;
+      }
+
+      const current = snapshot.data();
+      const updates = {};
+
+      if (!current.baseTokenAddress && validAddress(market.baseTokenAddress)) {
+        updates.baseTokenAddress = market.baseTokenAddress;
+      }
+
+      if (!current.quoteTokenAddress) {
+        updates.quoteTokenAddress = USDT_ADDRESS;
+      }
+
+      if (!Number.isInteger(current.baseDecimals)) {
+        updates.baseDecimals = 18;
+      }
+
+      if (!Number.isInteger(current.quoteDecimals)) {
+        updates.quoteDecimals = 18;
+      }
+
+      if (current.chainId !== 56) {
+        updates.chainId = 56;
+      }
+
+      if (current.network !== "BNB Smart Chain") {
+        updates.network = "BNB Smart Chain";
+      }
+
+      // Ces adresses sont préconfigurées, pas encore vérifiées
+      // sur la blockchain. Ne jamais activer automatiquement.
+      if (Object.keys(updates).length > 0) {
+        updates.updatedAt = FieldValue.serverTimestamp();
+        transaction.update(reference, updates);
+      }
     });
   });
 }
@@ -86,8 +176,10 @@ export async function GET(request) {
       return {
         id: document.id,
         ...data,
-        createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
-        updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? null,
+        createdAt:
+          data.createdAt?.toDate?.()?.toISOString() ?? null,
+        updatedAt:
+          data.updatedAt?.toDate?.()?.toISOString() ?? null,
       };
     });
 
@@ -108,7 +200,11 @@ export async function GET(request) {
     }
 
     console.error("Erreur chargement marchés Spot LIVE :", error);
-    return jsonError("Impossible de charger les marchés Spot LIVE.", 500);
+
+    return jsonError(
+      "Impossible de charger les marchés Spot LIVE.",
+      500
+    );
   }
 }
 
@@ -143,10 +239,6 @@ export async function PATCH(request) {
       const market = snapshot.data();
 
       if (enabled) {
-        const validAddress = (value) =>
-          typeof value === "string" &&
-          /^0x[a-fA-F0-9]{40}$/.test(value);
-
         if (
           market.chainId !== 56 ||
           market.contractVerified !== true ||
@@ -199,6 +291,10 @@ export async function PATCH(request) {
     }
 
     console.error("Erreur modification marché Spot LIVE :", error);
-    return jsonError("Impossible de modifier ce marché.", 500);
+
+    return jsonError(
+      "Impossible de modifier ce marché.",
+      500
+    );
   }
 }
