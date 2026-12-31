@@ -1529,6 +1529,23 @@ export class WalletExecutionQueue {
     }
 
     const action = String(body?.action || "");
+        if (action === "inspect") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const current =
+          await this.state.storage.get("active");
+
+        return json({
+          ok: true,
+          found: Boolean(current),
+          active: current
+            ? {
+                requestId: current.requestId,
+                acquiredAt: current.acquiredAt
+              }
+            : null
+        });
+      });
+        }
     const requestId = String(body?.requestId || "");
 
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
