@@ -887,6 +887,144 @@ export default {
     ) {
       return preflightWithdrawal(request, env);
         }
+        if (
+      request.method === "POST" &&
+      url.pathname === "/v1/admin/wallet-queue/inspect"
+    ) {
+      if (!authenticate(request, env)) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_JSON"
+        }, 400);
+      }
+
+      let walletAddress;
+
+      try {
+        walletAddress = getAddress(
+          body?.walletAddress || ""
+        ).toLowerCase();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_WALLET_ADDRESS"
+        }, 400);
+      }
+
+      if (
+        !env.WALLET_EXECUTION_QUEUE ||
+        !env.WITHDRAWAL_STATE
+      ) {
+        return json({
+          ok: false,
+          error: "DURABLE_STATE_NOT_CONFIGURED"
+        }, 503);
+      }
+
+      try {
+        const queueId =
+          env.WALLET_EXECUTION_QUEUE.idFromName(
+            walletAddress
+          );
+
+        const queueStub =
+          env.WALLET_EXECUTION_QUEUE.get(queueId);
+
+        const queueResponse = await queueStub.fetch(
+          "https://wallet-queue.internal/inspect",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              action: "inspect"
+            })
+          }
+        );
+
+        const queueResult = await queueResponse.json();
+
+        if (!queueResponse.ok || !queueResult.ok) {
+          return json({
+            ok: false,
+            error: "WALLET_QUEUE_INSPECTION_FAILED"
+          }, 502);
+        }
+
+        if (!queueResult.found) {
+          return json({
+            ok: true,
+            walletAddress,
+            locked: false,
+            queue: null,
+            execution: null
+          });
+        }
+
+        const activeRequestId =
+          queueResult.active.requestId;
+
+        const stateId =
+          env.WITHDRAWAL_STATE.idFromName(
+            activeRequestId
+          );
+
+        const stateStub =
+          env.WITHDRAWAL_STATE.get(stateId);
+
+        const stateResponse = await stateStub.fetch(
+          "https://withdrawal-state.internal/inspect",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              action: "inspect",
+              requestId: activeRequestId
+            })
+          }
+        );
+
+        const executionResult =
+          await stateResponse.json();
+
+        if (!stateResponse.ok || !executionResult.ok) {
+          return json({
+            ok: false,
+            walletAddress,
+            locked: true,
+            queue: queueResult.active,
+            error: "EXECUTION_STATE_INSPECTION_FAILED"
+          }, 502);
+        }
+
+        return json({
+          ok: true,
+          walletAddress,
+          locked: true,
+          queue: queueResult.active,
+          execution: executionResult
+        });
+      } catch {
+        return json({
+          ok: false,
+          error: "WALLET_INSPECTION_UNAVAILABLE"
+        }, 503);
+      }
+        }
 
     if (
   request.method === "POST" &&
