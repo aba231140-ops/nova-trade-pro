@@ -70,6 +70,9 @@ export default function AdminPanel({ user }) {
   const [marketsError, setMarketsError] = useState("");
   const [marketMessage, setMarketMessage] = useState("");
   const [marketProcessingId, setMarketProcessingId] = useState(null);
+  const [verificationLoading, setVerificationLoading] = useState(false);
+const [verificationResult, setVerificationResult] = useState(null);
+const [verificationError, setVerificationError] = useState("");
 
   const loadWithdrawals = useCallback(async () => {
     if (!user) {
