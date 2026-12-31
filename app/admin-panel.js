@@ -163,6 +163,54 @@ const [verificationError, setVerificationError] = useState("");
   useEffect(() => {
     loadLiveMarkets();
   }, [loadLiveMarkets]);
+  async function handleVerifyLiveMarkets() {
+  setVerificationLoading(true);
+  setVerificationError("");
+  setVerificationResult(null);
+  setMarketMessage("");
+
+  try {
+    const token = await user.getIdToken();
+
+    const response = await fetch(
+      "/api/admin/live-spot-markets/verify",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Vérification des marchés impossible."
+      );
+    }
+
+    if (
+      data.readOnly !== true ||
+      data.transactionsBroadcast !== false
+    ) {
+      throw new Error(
+        "Le caractère lecture seule du contrôle n'a pas été confirmé."
+      );
+    }
+
+    setVerificationResult(data);
+    await loadLiveMarkets();
+  } catch (error) {
+    setVerificationError(
+      error.message || "Erreur pendant la vérification."
+    );
+  } finally {
+    setVerificationLoading(false);
+  }
+  }
 
   async function handleMarketToggle(market) {
     const enabled = !market.enabled;
