@@ -178,18 +178,27 @@ export async function POST(request) {
       }
 
       const balanceUnits = account.balanceUnits?.[asset] !== undefined
-        ? BigInt(account.balanceUnits[asset])
-        : parseUnits(String(account.balances?.[asset] || 0), DECIMALS);
+  ? BigInt(account.balanceUnits[asset])
+  : parseUnits(String(account.balances?.[asset] || 0), DECIMALS);
 
-      const reservedUnits = BigInt(
-        account.withdrawalReservedUnits?.[asset] || "0"
-      );
+const reservedUnits = BigInt(
+  account.withdrawalReservedUnits?.[asset] || "0"
+);
 
-      const availableUnits = balanceUnits - reservedUnits;
+const spotReservedUnits = BigInt(
+  account.spotReservedUnits?.[asset] || "0"
+);
 
-      if (amountUnits > availableUnits) {
-        throw new Error("INSUFFICIENT_AVAILABLE_BALANCE");
-      }
+const availableUnits =
+  balanceUnits - reservedUnits - spotReservedUnits;
+
+if (availableUnits < 0n) {
+  throw new Error("LIVE_BALANCE_INCONSISTENT");
+}
+
+if (amountUnits > availableUnits) {
+  throw new Error("INSUFFICIENT_AVAILABLE_BALANCE");
+}
 
       const nextReserved = reservedUnits + amountUnits;
 
