@@ -12,6 +12,13 @@ import {
 
 export default function TradingPanel({ user, initialSymbol = "BTC" }) {
   const [symbol, setSymbol] = useState(initialSymbol);
+  useEffect(() => {
+  if (
+    ["BTC", "ETH", "SOL", "BNB"].includes(initialSymbol)
+  ) {
+    setSymbol(initialSymbol);
+  }
+}, [initialSymbol]);
   const [side, setSide] = useState("buy");
   const [orderType, setOrderType] = useState("market");
   const [quantity, setQuantity] = useState("0.001");
