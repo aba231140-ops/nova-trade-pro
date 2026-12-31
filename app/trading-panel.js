@@ -629,8 +629,59 @@ onError(error) {
           <Link href="/connexion">Se connecter</Link>
         </div>
       ) : (
-        <>
-          <div className="trading-account-summary">
+        
+<>
+  <div className="trading-chart-panel">
+    <div className="trading-chart-header">
+      <div>
+        <span className="trading-chart-eyebrow">
+          OKX PUBLIC SPOT · {symbol}/USDT
+        </span>
+        <h3>Graphique de marché</h3>
+      </div>
+
+      <span className={`trading-chart-status ${chartStatus}`}>
+        {chartStatus === "live"
+          ? "● EN DIRECT"
+          : chartStatus === "connecting"
+            ? "CONNEXION..."
+            : chartStatus === "reconnecting"
+              ? "RECONNEXION..."
+              : "FLUX INDISPONIBLE"}
+      </span>
+    </div>
+
+    <div className="trading-chart-timeframes">
+      {CHART_TIMEFRAMES.map((item) => (
+        <button
+          type="button"
+          key={item.value}
+          className={
+            chartTimeframe === item.value ? "active" : ""
+          }
+          onClick={() => setChartTimeframe(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+
+    {chartLoading && chartCandles.length === 0 ? (
+      <div className="trading-chart-empty">
+        Chargement des chandeliers historiques...
+      </div>
+    ) : (
+      <TradingCandleChart candles={chartCandles} />
+    )}
+
+    <p className="trading-chart-note">
+      Données analytiques OKX actualisées par WebSocket.
+      Les ordres démo utilisent toujours les cotations NOVATRADE.
+    </p>
+  </div>
+
+  <div className="trading-account-summary">
+
             <div>
               <small>Solde disponible</small>
               <strong>
