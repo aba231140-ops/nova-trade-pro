@@ -1046,6 +1046,42 @@ export default {
   if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
     return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
   }
+          if (body.action === "inspect") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved =
+          await this.state.storage.get("execution");
+
+        if (!saved || saved.requestId !== requestId) {
+          return json({
+            ok: true,
+            found: false,
+            requestId
+          });
+        }
+
+        return json({
+          ok: true,
+          found: true,
+          requestId,
+          status: saved.status || null,
+          sourceAddress: saved.sourceAddress || null,
+          stage: saved.stage || null,
+          fundingTxHash: saved.fundingTxHash || null,
+          netTransferTxHash: saved.netTransferTxHash || null,
+          commissionTxHash: saved.commissionTxHash || null,
+          hasPendingSignedTransaction: Boolean(
+            saved.pendingSignedTransaction
+          ),
+          startedAt: saved.startedAt || null,
+          updatedAt: saved.updatedAt || null,
+          finishedAt: saved.finishedAt || null,
+          walletLockReleased:
+            saved.walletLockReleased ?? null,
+          walletLockReleasePending:
+            saved.walletLockReleasePending ?? false
+        });
+      });
+          }
 
   if (!env.WITHDRAWAL_STATE) {
     return json({ ok: false, error: "DURABLE_STATE_NOT_CONFIGURED" }, 503);
