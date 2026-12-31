@@ -844,18 +844,151 @@ useEffect(() => {
             </div>
           </div>
 
-          <div style={{ ...cardStyle, marginBottom: "16px" }}>
-            <h2 style={{ marginTop: 0 }}>Réseau de dépôt prévu</h2>
+                    <div
+            style={{
+              ...cardStyle,
+              marginBottom: "16px",
+              padding: "22px",
+              background:
+                "linear-gradient(145deg, rgba(18,35,58,0.98), rgba(10,19,34,0.98))",
+              border: "1px solid rgba(65,145,255,0.22)",
+              borderRadius: "18px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginBottom: "20px",
+              }}
+            >
+              <div>
+                <p
+                  style={{
+                    margin: 0,
+                    color: "#8da9c9",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    letterSpacing: "1.5px",
+                  }}
+                >
+                  CONFIGURATION BLOCKCHAIN
+                </p>
 
-            <h3>{account.network}</h3>
+                <h2
+                  style={{
+                    margin: "7px 0 0",
+                    fontSize: "19px",
+                    color: "#ffffff",
+                  }}
+                >
+                  Réseau de dépôt
+                </h2>
+              </div>
 
-            <p style={{ color: "#aebbd0" }}>
-              Standard : {account.networkStandard}
-            </p>
+              <span
+                style={{
+                  padding: "7px 11px",
+                  borderRadius: "20px",
+                  background: "rgba(37,211,143,0.12)",
+                  border: "1px solid rgba(37,211,143,0.28)",
+                  color: "#39d99a",
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  letterSpacing: "0.8px",
+                }}
+              >
+                LIVE NETWORK
+              </span>
+            </div>
 
-            <p style={mutedStyle}>
-              Actifs acceptés : {(account.acceptedAssets || []).join(" / ")}
-            </p>
+            <div
+              style={{
+                padding: "18px",
+                borderRadius: "14px",
+                background: "rgba(255,255,255,0.045)",
+                border: "1px solid rgba(255,255,255,0.07)",
+                marginBottom: "16px",
+              }}
+            >
+              <p
+                style={{
+                  margin: "0 0 8px",
+                  color: "#8da9c9",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  letterSpacing: "1px",
+                }}
+              >
+                BLOCKCHAIN
+              </p>
+
+              <h3
+                style={{
+                  margin: 0,
+                  color: "#ffffff",
+                  fontSize: "23px",
+                  fontWeight: 800,
+                }}
+              >
+                {account.network}
+              </h3>
+
+              <p
+                style={{
+                  margin: "9px 0 0",
+                  color: "#aebbd0",
+                  fontSize: "13px",
+                }}
+              >
+                Standard de transfert :{" "}
+                <strong style={{ color: "#dceaff" }}>
+                  {account.networkStandard}
+                </strong>
+              </p>
+            </div>
+
+            <div>
+              <p
+                style={{
+                  margin: "0 0 11px",
+                  color: "#8da9c9",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  letterSpacing: "1px",
+                }}
+              >
+                ACTIFS ACCEPTÉS
+              </p>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "9px",
+                }}
+              >
+                {(account.acceptedAssets || []).map((asset) => (
+                  <span
+                    key={asset}
+                    style={{
+                      padding: "9px 15px",
+                      borderRadius: "10px",
+                      background: "rgba(47,132,255,0.12)",
+                      border: "1px solid rgba(75,153,255,0.28)",
+                      color: "#d9eaff",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                    }}
+                  >
+                    {asset}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
               
 <div style={{ ...cardStyle, marginBottom: "16px" }}>
