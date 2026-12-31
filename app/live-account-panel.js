@@ -1158,12 +1158,7 @@ useEffect(() => {
       </>
   )}
 </div>
-  {activeSection === "portfolio" && (
-  <>
-
-
-
-          <div style={{
+            <div style={{
             ...cardStyle,
             marginTop: "16px",
             borderColor: "#66502c"
