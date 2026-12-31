@@ -1159,49 +1159,7 @@ export class WithdrawalState {
         }, acquireResponse.status || 503);
       }
 
-      try {
-              await this.state.storage.put("execution", {
-        ...latestExecution,
-        requestId,
-        payloadHash,
-        status: finalStatus,
-        httpStatus: response.status,
-        body: responseBody,
-        finishedAt: new Date().toISOString()
-      });
-
-      if (
-        finalStatus === "completed" ||
-        finalStatus === "failed"
-      ) {
-        let lockReleased = false;
-
-        try {
-          const releaseResponse = await queueStub.fetch(
-            "https://wallet-queue.internal/release",
-            {
-              method: "POST",
-              headers: {
-                "content-type": "application/json"
-              },
-              body: JSON.stringify({
-                action: "release",
-                requestId
-              })
-            }
-          );
-
-          const releaseResult =
-            await releaseResponse.json();
-
-          lockReleased =
-            releaseResponse.ok &&
-            releaseResult?.released === true;
-        } catch {
-          lockReleased = false;
-        }
-
-              try {
+            try {
         await this.state.storage.put("execution", {
           requestId,
           payloadHash,
@@ -1234,32 +1192,7 @@ export class WithdrawalState {
           requestId,
           error: "EXECUTION_STATE_PERSISTENCE_FAILED"
         }, 503);
-              }
-      } catch {
-        try {
-          await queueStub.fetch(
-            "https://wallet-queue.internal/release",
-            {
-              method: "POST",
-              headers: {
-                "content-type": "application/json"
-              },
-              body: JSON.stringify({
-                action: "release",
-                requestId
-              })
             }
-          );
-        } catch {
-          // Le verrou reste conservé si sa libération est incertaine.
-        }
-
-        return json({
-          ok: false,
-          requestId,
-          error: "EXECUTION_STATE_PERSISTENCE_FAILED"
-        }, 503);
-      }
 
       let response;
 
