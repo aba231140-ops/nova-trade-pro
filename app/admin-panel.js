@@ -502,6 +502,104 @@ const [verificationError, setVerificationError] = useState("");
             L'activation réelle exige la validation technique du marché.
           </p>
         </div>
+        <button
+          style={{
+            ...styles.button,
+            background: "#176b58",
+            color: "#fff",
+            marginBottom: 14,
+            opacity: verificationLoading ? 0.6 : 1,
+          }}
+          disabled={verificationLoading || marketsLoading}
+          onClick={handleVerifyLiveMarkets}
+        >
+          {verificationLoading
+            ? "Vérification blockchain en cours..."
+            : "Vérifier les 6 marchés sur BNB Chain"}
+        </button>
+
+        {verificationError && (
+          <p style={{ color: "#ff8585", fontSize: 12 }}>
+            {verificationError}
+          </p>
+        )}
+
+        {verificationResult && (
+          <div
+            style={{
+              padding: 14,
+              marginBottom: 16,
+              borderRadius: 10,
+              background: "rgba(7, 14, 27, .65)",
+              border: "1px solid rgba(120, 150, 190, .2)",
+            }}
+          >
+            <strong>Résultat de la vérification LIVE</strong>
+
+            <p style={styles.muted}>
+              Réseau : {verificationResult.network} · Chain ID 56
+            </p>
+
+            <p style={styles.muted}>
+              Marchés contrôlés : {verificationResult.count}
+            </p>
+
+            <p style={styles.muted}>
+              Marchés techniquement prêts : {verificationResult.readyCount}
+            </p>
+
+            <p style={styles.muted}>
+              Contrôle blockchain en lecture seule : confirmé.
+              Aucune transaction envoyée.
+            </p>
+
+            {verificationResult.markets?.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  borderTop: "1px solid rgba(120, 150, 190, .16)",
+                  paddingTop: 10,
+                  marginTop: 10,
+                }}
+              >
+                <strong>{item.baseAsset}/USDT</strong>
+
+                <p style={styles.muted}>
+                  Contrat : {item.contractVerified ? "Vérifié" : "Non vérifié"}
+                  {" · "}
+                  Liquidité : {item.liquidityVerified ? "Détectée" : "Non détectée"}
+                </p>
+
+                <p style={styles.muted}>
+                  Pools détectés : {item.pools?.length || 0}
+                </p>
+
+                {item.errors?.map((error, index) => (
+                  <p
+                    key={`${item.id}-error-${index}`}
+                    style={{ color: "#ff8585", fontSize: 11 }}
+                  >
+                    {error}
+                  </p>
+                )}
+
+                <p
+                  style={{
+                    color: item.readyForManualActivation
+                      ? "#55d6a5"
+                      : "#f4bd65",
+                    fontSize: 11,
+                    fontWeight: 700,
+                  }}
+                >
+                  {item.readyForManualActivation
+                    ? "PRÊT POUR EXAMEN ET ACTIVATION MANUELLE"
+                    : "ACTIVATION BLOQUÉE"}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {marketMessage && (
           <p style={{ fontSize: 12, marginBottom: 14 }}>
