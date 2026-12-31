@@ -1421,11 +1421,77 @@ useEffect(() => {
   {activeSection === "portfolio" && (
   <>
     
-<div style={{ ...cardStyle, marginBottom: "16px" }}>
-  <h2 style={{ marginTop: 0 }}>Effectuer un retrait</h2>
+<div
+  style={{
+    ...cardStyle,
+    marginBottom: "16px",
+    padding: "22px",
+    background:
+      "linear-gradient(145deg, rgba(25,35,55,0.98), rgba(12,20,35,0.98))",
+    border: "1px solid rgba(75,153,255,0.22)",
+    borderRadius: "18px",
+  }}
+>
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: "12px",
+      marginBottom: "18px",
+    }}
+  >
+    <div>
+      <p
+        style={{
+          margin: 0,
+          color: "#8da9c9",
+          fontSize: "11px",
+          fontWeight: 800,
+          letterSpacing: "1.5px",
+        }}
+      >
+        GESTION DES FONDS
+      </p>
 
-  <p style={{ color: "#aebbd0", lineHeight: 1.7 }}>
-    Demandez un retrait de vos USDT ou USDC vers une adresse BNB Chain.
+      <h2
+        style={{
+          margin: "7px 0 0",
+          color: "#ffffff",
+          fontSize: "21px",
+        }}
+      >
+        Retrait de fonds
+      </h2>
+    </div>
+
+    <span
+      style={{
+        padding: "7px 11px",
+        borderRadius: "20px",
+        background: "rgba(75,153,255,0.12)",
+        border: "1px solid rgba(75,153,255,0.28)",
+        color: "#9ec8ff",
+        fontSize: "10px",
+        fontWeight: 800,
+        letterSpacing: "0.8px",
+      }}
+    >
+      LIVE ACCOUNT
+    </span>
+  </div>
+
+  <p
+    style={{
+      color: "#aebbd0",
+      lineHeight: 1.7,
+      fontSize: "13px",
+      margin: "0 0 18px",
+    }}
+  >
+    Transférez vos USDT ou USDC vers une adresse externe compatible
+    avec le réseau BNB Smart Chain (BEP-20).
   </p>
         {!withdrawalOpen && (
     <button
