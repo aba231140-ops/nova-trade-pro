@@ -654,7 +654,9 @@ export default function MarketsPanel({
     }
 
     setLoading(true);
-    loadMarketData();
+setHistoryLoading(false);
+setMarketData(null);
+loadMarketData();
 
     const interval = setInterval(loadMarketData, 30000);
 
