@@ -262,6 +262,12 @@ if (amountUnits > availableUnits) {
         if (error.message === "INVALID_ACCOUNT_TYPE") {
       return jsonError("Type de compte invalide.", 400);
     }
+    if (error.message === "LIVE_BALANCE_INCONSISTENT") {
+  return jsonError(
+    "Opération temporairement bloquée : vérification du solde nécessaire.",
+    409
+  );
+    }
 
     if (error.message === "DEPOSIT_SOURCE_NOT_CONFIGURED") {
       return jsonError("Adresse source du compte Live non configurée.", 409);
