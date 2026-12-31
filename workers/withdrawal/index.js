@@ -1213,6 +1213,9 @@ export class WithdrawalState {
         ) {
           return new Response(saved.body, {
             status: saved.httpStatus,
+                if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
+          }
             headers: {
               "content-type": "application/json"
             }
