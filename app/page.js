@@ -446,7 +446,10 @@ async function handleEmailUpdate(event) {
 
 
                       {activePage !== "markets" && (
-  <TradingPanel user={user} />
+  <TradingPanel
+  user={user}
+  initialSymbol={selectedMarket}
+/>
 )}
 
           <section className="markets-section" id="markets">
