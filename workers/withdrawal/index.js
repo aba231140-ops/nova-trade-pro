@@ -1187,3 +1187,116 @@ await this.state.storage.put("execution", {
     });
   }
 }
+export class WalletExecutionQueue {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return json({
+        ok: false,
+        error: "METHOD_NOT_ALLOWED"
+      }, 405);
+    }
+
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return json({
+        ok: false,
+        error: "INVALID_JSON"
+      }, 400);
+    }
+
+    const action = String(body?.action || "");
+    const requestId = String(body?.requestId || "");
+
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      return json({
+        ok: false,
+        error: "INVALID_REQUEST_ID"
+      }, 400);
+    }
+
+    if (action === "acquire") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const current = await this.state.storage.get("active");
+
+        if (current) {
+          if (current.requestId === requestId) {
+            return json({
+              ok: true,
+              acquired: true,
+              alreadyOwned: true,
+              requestId
+            });
+          }
+
+          return json({
+            ok: false,
+            acquired: false,
+            status: "wallet_busy",
+            error: "WALLET_EXECUTION_ALREADY_IN_PROGRESS",
+            activeRequestId: current.requestId,
+            activeSince: current.acquiredAt
+          }, 409);
+        }
+
+        const lock = {
+          requestId,
+          acquiredAt: new Date().toISOString()
+        };
+
+        await this.state.storage.put("active", lock);
+
+        return json({
+          ok: true,
+          acquired: true,
+          requestId,
+          acquiredAt: lock.acquiredAt
+        });
+      });
+    }
+
+    if (action === "release") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const current = await this.state.storage.get("active");
+
+        if (!current) {
+          return json({
+            ok: true,
+            released: true,
+            alreadyReleased: true,
+            requestId
+          });
+        }
+
+        if (current.requestId !== requestId) {
+          return json({
+            ok: false,
+            released: false,
+            error: "WALLET_LOCK_OWNER_MISMATCH",
+            activeRequestId: current.requestId
+          }, 409);
+        }
+
+        await this.state.storage.delete("active");
+
+        return json({
+          ok: true,
+          released: true,
+          requestId
+        });
+      });
+    }
+
+    return json({
+      ok: false,
+      error: "INVALID_QUEUE_ACTION"
+    }, 400);
+  }
+}
