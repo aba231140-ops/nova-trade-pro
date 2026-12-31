@@ -217,6 +217,10 @@ export async function GET(request) {
       interval: bar,
       tickers,
       candles,
+      hasMore: candleData.length === 100,
+oldestCursor: candles[0]?.time
+  ? candles[0].time * 1000
+  : null,
       updatedAt: Date.now(),
     });
   } catch (error) {
