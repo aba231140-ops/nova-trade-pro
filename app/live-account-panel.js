@@ -1632,7 +1632,10 @@ useEffect(() => {
               d'exécution actuelle.
               Le compte Live reste totalement séparé du Demo Account.
             </p>
-          </div>
+                    </div>
+        </>
+      )}
+
         </>
       )}
     </section>
