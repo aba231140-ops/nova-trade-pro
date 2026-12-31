@@ -199,7 +199,7 @@ export async function GET(request) {
       .filter(Boolean)
       .reverse();
 
-    if (!tickers[symbol] || candles.length === 0) {
+    if (!tickers[symbol] || (candles.length === 0 && !after)) {
       return NextResponse.json(
         {
           success: false,
