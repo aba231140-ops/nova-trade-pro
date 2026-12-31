@@ -75,7 +75,9 @@ function formatPercent(value) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
+
 function CandleChart({ candles = [] }) {
+  const [hoveredIndex, setHoveredIndex] = useState(null);
   const visibleCandles = candles.slice(-70);
 
   if (visibleCandles.length === 0) {
@@ -87,71 +89,146 @@ function CandleChart({ candles = [] }) {
   }
 
   const width = 1000;
-  const height = 330;
+  const height = 370;
   const left = 12;
-  const right = 12;
+  const right = 92;
   const top = 18;
-  const bottom = 22;
+  const priceBottom = 245;
+  const volumeTop = 270;
+  const volumeBottom = 330;
 
-  const values = visibleCandles.flatMap((candle) => [
-    candle.high,
-    candle.low,
-  ]);
-
-  const maxPrice = Math.max(...values);
-  const minPrice = Math.min(...values);
-  const range = maxPrice - minPrice || maxPrice * 0.01;
-  const chartHeight = height - top - bottom;
-  const chartWidth = width - left - right;
-  const step = chartWidth / visibleCandles.length;
+  const plotWidth = width - left - right;
+  const priceHeight = priceBottom - top;
+  const step = plotWidth / visibleCandles.length;
   const candleWidth = Math.max(3, Math.min(9, step * 0.62));
 
-  const y = (price) =>
-    top + ((maxPrice - price) / range) * chartHeight;
+  const maxPrice = Math.max(...visibleCandles.map(c => c.high));
+  const minPrice = Math.min(...visibleCandles.map(c => c.low));
+  const priceRange = maxPrice - minPrice || maxPrice * 0.01;
+  const maxVolume = Math.max(
+    ...visibleCandles.map(c => Number(c.volume) || 0),
+    1
+  );
+
+  const y = value =>
+    top + ((maxPrice - value) / priceRange) * priceHeight;
+
+  const volumeY = value =>
+    volumeBottom - ((Number(value) || 0) / maxVolume) *
+      (volumeBottom - volumeTop);
+
+  const activeCandle =
+    hoveredIndex !== null
+      ? visibleCandles[hoveredIndex]
+      : visibleCandles[visibleCandles.length - 1];
+
+  const formatAxisPrice = value =>
+    new Intl.NumberFormat("en-US", {
+      maximumFractionDigits: value < 1 ? 6 : 2,
+    }).format(value);
+
+  const formatVolumeValue = value =>
+    new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 2,
+    }).format(value || 0);
+
+  const formatTime = timestamp =>
+    new Date(timestamp * 1000).toLocaleString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  const priceLevels = [0, 1, 2, 3, 4].map(
+    index => maxPrice - (priceRange * index) / 4
+  );
+
+  const timeIndexes = [
+    0,
+    Math.floor((visibleCandles.length - 1) / 3),
+    Math.floor(((visibleCandles.length - 1) * 2) / 3),
+    visibleCandles.length - 1,
+  ];
 
   return (
     <div className="market-candle-chart">
+      <div className="market-chart-ohlc">
+        <span>O <strong>{formatAxisPrice(activeCandle.open)}</strong></span>
+        <span>H <strong className="positive">{formatAxisPrice(activeCandle.high)}</strong></span>
+        <span>L <strong className="negative">{formatAxisPrice(activeCandle.low)}</strong></span>
+        <span>C <strong>{formatAxisPrice(activeCandle.close)}</strong></span>
+        <span>VOL <strong>{formatVolumeValue(activeCandle.volume)}</strong></span>
+      </div>
+
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Graphique en chandeliers des prix"
+        aria-label="Graphique professionnel en chandeliers avec volumes"
       >
-        {[0, 1, 2, 3, 4].map((line) => {
-          const position = top + (chartHeight / 4) * line;
-
-          return (
+        {priceLevels.map((level, index) => (
+          <g key={index}>
             <line
-              key={line}
               x1={left}
               x2={width - right}
-              y1={position}
-              y2={position}
+              y1={y(level)}
+              y2={y(level)}
               className="market-chart-gridline"
             />
-          );
-        })}
+            <text
+              x={width - right + 9}
+              y={y(level) + 4}
+              className="market-chart-price-label"
+            >
+              {formatAxisPrice(level)}
+            </text>
+          </g>
+        ))}
+
+        <line
+          x1={left}
+          x2={width - right}
+          y1={volumeTop - 9}
+          y2={volumeTop - 9}
+          className="market-chart-separator"
+        />
 
         {visibleCandles.map((candle, index) => {
           const centerX = left + step * index + step / 2;
           const rising = candle.close >= candle.open;
-          const candleColor = rising
-            ? "#16c784"
-            : "#ea3943";
-
+          const color = rising ? "#16c784" : "#ea3943";
           const bodyTop = y(Math.max(candle.open, candle.close));
           const bodyBottom = y(Math.min(candle.open, candle.close));
           const bodyHeight = Math.max(1.5, bodyBottom - bodyTop);
+          const volumeHeight =
+            volumeBottom - volumeY(candle.volume);
 
           return (
-            <g key={`${candle.time}-${index}`}>
+            <g
+              key={`${candle.time}-${index}`}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onMouseLeave={() => setHoveredIndex(null)}
+              className="market-chart-candle"
+            >
+              {hoveredIndex === index && (
+                <line
+                  x1={centerX}
+                  x2={centerX}
+                  y1={top}
+                  y2={volumeBottom}
+                  className="market-chart-crosshair"
+                />
+              )}
+
               <line
                 x1={centerX}
                 x2={centerX}
                 y1={y(candle.high)}
                 y2={y(candle.low)}
-                stroke={candleColor}
-                strokeWidth="1.2"
+                stroke={color}
+                strokeWidth="1.3"
               />
 
               <rect
@@ -159,36 +236,57 @@ function CandleChart({ candles = [] }) {
                 y={bodyTop}
                 width={candleWidth}
                 height={bodyHeight}
-                fill={candleColor}
-                rx="0.6"
+                fill={color}
+                rx="0.7"
+              />
+
+              <rect
+                x={centerX - candleWidth / 2}
+                y={volumeY(candle.volume)}
+                width={candleWidth}
+                height={Math.max(1, volumeHeight)}
+                fill={color}
+                opacity="0.65"
               />
             </g>
           );
         })}
+
+        {timeIndexes.map((index, position) => {
+          const candle = visibleCandles[index];
+          const x = left + step * index + step / 2;
+
+          return (
+            <text
+              key={`${candle.time}-${position}`}
+              x={x}
+              y={height - 13}
+              textAnchor="middle"
+              className="market-chart-time-label"
+            >
+              {new Date(candle.time * 1000).toLocaleString("fr-FR", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </text>
+          );
+        })}
       </svg>
 
-      <div className="market-chart-axis">
+      <div className="market-chart-legend">
+        <span><i className="positive-bg" /> Volume acheteur / hausse</span>
+        <span><i className="negative-bg" /> Volume vendeur / baisse</span>
         <span>
-          {new Date(visibleCandles[0].time * 1000).toLocaleString(
-            "fr-FR",
-            { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
-          )}
+          Bougie {activeCandle.confirmed ? "confirmée" : "en formation"}
         </span>
-
-        <span>
-          {new Date(
-            visibleCandles[visibleCandles.length - 1].time * 1000
-          ).toLocaleString("fr-FR", {
-            day: "2-digit",
-            month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-        </span>
+        <span>{formatTime(activeCandle.time)}</span>
       </div>
     </div>
   );
 }
+
 
 export default function MarketsPanel({
   prices = {},
