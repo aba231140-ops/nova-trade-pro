@@ -74,6 +74,17 @@ function formatPercent(value) {
 
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
+function mergeCandles(existing = [], incoming = []) {
+  const byTime = new Map();
+
+  [...existing, ...incoming].forEach(candle => {
+    byTime.set(candle.time, candle);
+  });
+
+  return [...byTime.values()].sort(
+    (a, b) => a.time - b.time
+  );
+}
 
 
 
