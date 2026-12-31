@@ -276,8 +276,8 @@ function CandleChart({ candles = [] }) {
       </svg>
 
       <div className="market-chart-legend">
-        <span><i className="positive-bg" /> Volume acheteur / hausse</span>
-        <span><i className="negative-bg" /> Volume vendeur / baisse</span>
+        <span><i className="positive-bg" /> Volume des bougies haussières</span>
+<span><i className="negative-bg" /> Volume des bougies baissières</span>
         <span>
           Bougie {activeCandle.confirmed ? "confirmée" : "en formation"}
         </span>
