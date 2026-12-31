@@ -263,12 +263,27 @@ function CandleChart({
 
         <div className="market-chart-navigation">
           <button
-            type="button"
-            onClick={moveBackward}
-            disabled={effectiveStart === 0}
-          >
-            ← Précédent
-          </button>
+  type="button"
+  onClick={() => {
+    if (effectiveStart === 0) {
+      onLoadOlder?.();
+    } else {
+      moveBackward();
+    }
+  }}
+  disabled={
+    effectiveStart === 0 &&
+    (!hasMore || loadingOlder)
+  }
+>
+  {loadingOlder
+    ? "Chargement..."
+    : effectiveStart === 0
+      ? hasMore
+        ? "← Plus ancien"
+        : "Début historique"
+      : "← Précédent"}
+</button>
 
           <button
             type="button"
