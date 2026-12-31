@@ -452,62 +452,6 @@ async function handleEmailUpdate(event) {
 />
 )}
 
-          <section className="markets-section" id="markets">
-            <SectionTitle action="Tous les marchés">
-              Marchés surveillés
-            </SectionTitle>
-
-            <div className="market-grid">
-              {markets.map((market) => {
-  const price = marketPrices[market.asset];
-
-  return (
-    <article className="market-card" key={market.symbol}>
-      <div className="market-card-top">
-        <div
-          className="coin-icon"
-          style={{
-            color: market.color,
-            borderColor: `${market.color}35`,
-          }}
-        >
-          {market.icon}
-        </div>
-
-        <span className={`change ${marketFresh ? "positive" : "negative"}`}>
-          {marketFresh ? "● LIVE" : "INDISPONIBLE"}
-        </span>
-      </div>
-
-      <strong>{market.name}</strong>
-      <small>{market.symbol}</small>
-
-      <div className="market-price">
-        {price > 0 ? `$${formatMarketPrice(price)}` : "--"}
-      </div>
-
-      <small>
-        {marketSources[market.asset] === "okx-public-spot"
-          ? "Source : OKX Public Spot"
-          : marketSources[market.asset] === "binance-public-spot"
-            ? "Source : Binance Public Spot"
-            : "Flux de marché public"}
-      </small>
-    </article>
-  );
-})}
-            </div>
-
-            <p className="data-note">
-  {marketFresh
-    ? `Flux public actif · Dernière mise à jour : ${
-        marketUpdatedAt
-          ? marketUpdatedAt.toLocaleTimeString("fr-FR")
-          : "Synchronisation..."
-      }`
-    : "Flux de marché indisponible ou données trop anciennes. Les cours ne sont pas considérés comme actuels."}
-</p>
-          </section>
 
           {activePage !== "markets" && (
   <>
