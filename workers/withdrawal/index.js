@@ -1207,15 +1207,13 @@ export class WithdrawalState {
           }, 409);
         }
 
+        
         if (
           saved.status === "completed" ||
           saved.status === "failed"
         ) {
           return new Response(saved.body, {
             status: saved.httpStatus,
-                if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
-      return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
-          }
             headers: {
               "content-type": "application/json"
             }
@@ -1230,13 +1228,14 @@ export class WithdrawalState {
         }, 409);
       }
 
-            if (!this.env.WALLET_EXECUTION_QUEUE) {
+      if (!this.env.WALLET_EXECUTION_QUEUE) {
         return json({
           ok: false,
           requestId,
           error: "WALLET_EXECUTION_QUEUE_NOT_CONFIGURED"
         }, 503);
       }
+
 
       let walletAddress;
 
