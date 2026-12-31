@@ -640,7 +640,6 @@ export default function MarketsPanel({
   setDataError("");
   setLoading(false);
         }
-        }
       } catch (error) {
         if (error.name === "AbortError") return;
 
