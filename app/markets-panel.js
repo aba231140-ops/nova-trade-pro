@@ -969,7 +969,12 @@ async function loadOlderCandles() {
             </button>
           </div>
         ) : (
-          <CandleChart candles={candles} />
+          <CandleChart
+  candles={candles}
+  onLoadOlder={loadOlderCandles}
+  loadingOlder={historyLoading}
+  hasMore={marketData?.hasMore !== false}
+/>
         )}
 
         <p className="market-chart-source">
