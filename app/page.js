@@ -33,6 +33,7 @@ import ActivityPanel from "./activity-panel";
 import LiveAccountPanel from "./live-account-panel";
 import AdminPanel from "./admin-panel";
 import { subscribeToMarketPrices } from "@/lib/trading";
+import MarketsPanel from "./markets-panel";
 
 
 const markets = [
