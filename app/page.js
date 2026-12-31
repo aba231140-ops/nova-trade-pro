@@ -418,8 +418,21 @@ async function handleEmailUpdate(event) {
  activePage !== "live" &&
  activePage !== "admin" && (
    
-  <div className="dashboard">
-          <div className="welcome-row">
+    <div className="dashboard">
+    {activePage === "markets" && (
+      <MarketsPanel
+        prices={marketPrices}
+        marketFresh={marketFresh}
+        marketUpdatedAt={marketUpdatedAt}
+        marketSources={marketSources}
+        onSelectMarket={(asset) => {
+          setSelectedMarket(asset);
+          setActivePage("dashboard");
+        }}
+      />
+    )}
+
+    <div className="welcome-row">
   {activePage !== "markets" && (
     <>
       <div>
