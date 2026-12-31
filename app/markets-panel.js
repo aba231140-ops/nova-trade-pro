@@ -609,9 +609,37 @@ export default function MarketsPanel({
         }
 
         if (active) {
-          setMarketData(result);
-          setDataError("");
-          setLoading(false);
+  setMarketData(previous => {
+    const sameMarket =
+      previous &&
+      previous.symbol === result.symbol &&
+      previous.interval === result.interval;
+
+    if (!sameMarket) {
+      return result;
+    }
+
+    const merged = mergeCandles(
+      previous.candles,
+      result.candles
+    );
+
+    return {
+      ...result,
+      candles: merged,
+      hasMore:
+        previous.hasMore === false
+          ? false
+          : result.hasMore,
+      oldestCursor: merged[0]?.time
+        ? merged[0].time * 1000
+        : null,
+    };
+  });
+
+  setDataError("");
+  setLoading(false);
+        }
         }
       } catch (error) {
         if (error.name === "AbortError") return;
