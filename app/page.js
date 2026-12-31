@@ -460,12 +460,38 @@ async function handleEmailUpdate(event) {
 </div>
 
 
-                      {activePage !== "markets" && (
-  <TradingPanel
-  user={user}
-  initialSymbol={selectedMarket}
-/>
+                      
+{activePage !== "markets" && (
+  <>
+    <div className="trading-mode-switch">
+      <button
+        type="button"
+        className={tradingMode === "demo" ? "active" : ""}
+        onClick={() => setTradingMode("demo")}
+      >
+        DEMO ACCOUNT
+      </button>
+
+      <button
+        type="button"
+        className={tradingMode === "live" ? "active" : ""}
+        onClick={() => setTradingMode("live")}
+      >
+        LIVE ACCOUNT
+      </button>
+    </div>
+
+    {tradingMode === "demo" ? (
+      <TradingPanel
+        user={user}
+        initialSymbol={selectedMarket}
+      />
+    ) : (
+      <LiveSpotMarketsPanel user={user} />
+    )}
+  </>
 )}
+
 
 
           {activePage !== "markets" && (
