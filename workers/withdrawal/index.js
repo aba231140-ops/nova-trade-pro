@@ -1177,6 +1177,52 @@ export class WithdrawalState {
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
       return json({ ok: false, error: "INVALID_REQUEST_ID" }, 400);
     }
+    
+    const action = String(body.action || "");
+
+    if (action === "inspect") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved =
+          await this.state.storage.get("execution");
+
+        if (!saved || saved.requestId !== requestId) {
+          return json({
+            ok: true,
+            found: false,
+            requestId
+          });
+        }
+
+        return json({
+          ok: true,
+          found: true,
+          execution: {
+            requestId: saved.requestId,
+            status: saved.status,
+            sourceAddress: saved.sourceAddress || null,
+            startedAt: saved.startedAt || null,
+            updatedAt: saved.updatedAt || null,
+            finishedAt: saved.finishedAt || null,
+            walletLockAcquired:
+              saved.walletLockAcquired === true,
+            walletLockReleased:
+              saved.walletLockReleased === true,
+            walletLockReleasePending:
+              saved.walletLockReleasePending === true,
+            fundingTxHash: saved.fundingTxHash || null,
+            netTransferTxHash:
+              saved.netTransferTxHash || null,
+            commissionTxHash:
+              saved.commissionTxHash || null,
+            pendingTransactionHash:
+              saved.pendingTransactionHash || null,
+            hasPendingSignedTransaction:
+              Boolean(saved.pendingSignedTransaction)
+          }
+        });
+      });
+    }
+
 
     let payloadHash;
 
