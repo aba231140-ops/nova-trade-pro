@@ -10,6 +10,114 @@ import {
   subscribeToMarketPrices,
 } from "@/lib/trading";
 
+const CHART_TIMEFRAMES = [
+  { label: "1m", value: "1m" },
+  { label: "5m", value: "5m" },
+  { label: "15m", value: "15m" },
+  { label: "30m", value: "30m" },
+  { label: "1H", value: "1H" },
+  { label: "4H", value: "4H" },
+  { label: "1D", value: "1D" },
+  { label: "1W", value: "1W" },
+];
+
+const OKX_INSTRUMENTS = {
+  BTC: "BTC-USDT",
+  ETH: "ETH-USDT",
+  SOL: "SOL-USDT",
+  BNB: "BNB-USDT",
+};
+
+function TradingCandleChart({ candles }) {
+  const visible = candles.slice(-65);
+
+  if (!visible.length) {
+    return <div className="trading-chart-empty">Chargement du graphique...</div>;
+  }
+
+  const width = 1000;
+  const height = 300;
+  const top = 15;
+  const bottom = 15;
+  const left = 10;
+  const right = 10;
+
+  const highest = Math.max(...visible.map((c) => c.high));
+  const lowest = Math.min(...visible.map((c) => c.low));
+  const range = highest - lowest || highest * 0.01;
+  const chartHeight = height - top - bottom;
+  const step = (width - left - right) / visible.length;
+  const candleWidth = Math.max(3, Math.min(10, step * 0.62));
+
+  const y = (value) =>
+    top + ((highest - value) / range) * chartHeight;
+
+  return (
+    <div className="trading-live-chart">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Graphique des chandeliers en temps réel"
+      >
+        {[0, 1, 2, 3, 4].map((line) => {
+          const position = top + (chartHeight / 4) * line;
+
+          return (
+            <line
+              key={line}
+              x1={left}
+              x2={width - right}
+              y1={position}
+              y2={position}
+              className="trading-chart-grid"
+            />
+          );
+        })}
+
+        {visible.map((candle, index) => {
+          const center = left + step * index + step / 2;
+          const rising = candle.close >= candle.open;
+          const color = rising ? "#16c784" : "#ea3943";
+          const bodyTop = y(Math.max(candle.open, candle.close));
+          const bodyBottom = y(Math.min(candle.open, candle.close));
+
+          return (
+            <g key={`${candle.time}-${index}`}>
+              <line
+                x1={center}
+                x2={center}
+                y1={y(candle.high)}
+                y2={y(candle.low)}
+                stroke={color}
+                strokeWidth="1.3"
+              />
+              <rect
+                x={center - candleWidth / 2}
+                y={bodyTop}
+                width={candleWidth}
+                height={Math.max(1.5, bodyBottom - bodyTop)}
+                fill={color}
+                rx="0.7"
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      <div className="trading-chart-axis">
+        <span>
+          {new Date(visible[0].time * 1000).toLocaleString("fr-FR")}
+        </span>
+        <span>
+          {new Date(visible[visible.length - 1].time * 1000).toLocaleString("fr-FR")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+
 export default function TradingPanel({ user, initialSymbol = "BTC" }) {
   const [symbol, setSymbol] = useState(initialSymbol);
   useEffect(() => {
