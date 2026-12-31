@@ -666,6 +666,74 @@ loadMarketData();
       controller?.abort();
     };
   }, [selectedAsset, timeframe]);
+async function loadOlderCandles() {
+  if (
+    historyLoading ||
+    !marketData ||
+    marketData.hasMore === false ||
+    !marketData.oldestCursor
+  ) {
+    return;
+  }
+
+  setHistoryLoading(true);
+
+  try {
+    const params = new URLSearchParams({
+      symbol: selectedAsset,
+      bar: timeframe,
+      after: String(marketData.oldestCursor),
+    });
+
+    const response = await fetch(
+      `/api/market-data?${params.toString()}`,
+      {
+        method: "GET",
+        cache: "no-store",
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message ||
+        "Impossible de charger les anciennes bougies."
+      );
+    }
+
+    setMarketData(previous => {
+      if (
+        !previous ||
+        previous.symbol !== selectedAsset ||
+        previous.interval !== timeframe
+      ) {
+        return previous;
+      }
+
+      const merged = mergeCandles(
+        result.candles || [],
+        previous.candles || []
+      );
+
+      return {
+        ...previous,
+        candles: merged,
+        hasMore: result.hasMore === true,
+        oldestCursor: merged[0]?.time
+          ? merged[0].time * 1000
+          : null,
+      };
+    });
+  } catch (error) {
+    console.error(
+      "Historical candles loading error:",
+      error
+    );
+  } finally {
+    setHistoryLoading(false);
+  }
+}
 
   const filteredMarkets = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
