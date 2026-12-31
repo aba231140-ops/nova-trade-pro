@@ -581,7 +581,7 @@ const [verificationError, setVerificationError] = useState("");
                   >
                     {error}
                   </p>
-                )}
+                                ))}
 
                 <p
                   style={{
