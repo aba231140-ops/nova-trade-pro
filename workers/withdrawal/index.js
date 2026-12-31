@@ -1333,15 +1333,59 @@ export class WithdrawalState {
         finalStatus = "reconciliation_required";
       }
 
-await this.state.storage.put("execution", {
-  ...latestExecution,
-  requestId,
-  payloadHash,
-  status: finalStatus,
-  httpStatus: response.status,
-  body: responseBody,
-  finishedAt: new Date().toISOString()
-});
+      await this.state.storage.put("execution", {
+        ...latestExecution,
+        requestId,
+        payloadHash,
+        status: finalStatus,
+        httpStatus: response.status,
+        body: responseBody,
+        finishedAt: new Date().toISOString()
+      });
+
+      if (
+        finalStatus === "completed" ||
+        finalStatus === "failed"
+      ) {
+        let lockReleased = false;
+
+        try {
+          const releaseResponse = await queueStub.fetch(
+            "https://wallet-queue.internal/release",
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json"
+              },
+              body: JSON.stringify({
+                action: "release",
+                requestId
+              })
+            }
+          );
+
+          const releaseResult =
+            await releaseResponse.json();
+
+          lockReleased =
+            releaseResponse.ok &&
+            releaseResult?.released === true;
+        } catch {
+          lockReleased = false;
+        }
+
+        const savedAfterRelease =
+          await this.state.storage.get("execution");
+
+        await this.state.storage.put("execution", {
+          ...savedAfterRelease,
+          walletLockReleased: lockReleased,
+          walletLockReleasePending: !lockReleased,
+          walletLockReleasedAt: lockReleased
+            ? new Date().toISOString()
+            : null
+        });
+      }
 
       return new Response(responseBody, {
         status: response.status,
