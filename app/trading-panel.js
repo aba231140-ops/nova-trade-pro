@@ -190,6 +190,221 @@ useEffect(() => {
   return () => clearTimeout(timeoutId);
 }, [marketFresh, marketUpdatedAt]);
   
+useEffect(() => {
+  const instrument = OKX_INSTRUMENTS[symbol];
+
+  if (!instrument) return;
+
+  let active = true;
+  let socket = null;
+  let reconnectTimer = null;
+  let heartbeatTimer = null;
+  let reconnectDelay = 1000;
+  let controller = null;
+
+  const channel = `candle${chartTimeframe}`;
+
+  setChartCandles([]);
+  setChartLoading(true);
+  setChartStatus("connecting");
+
+  function updateCandle(raw) {
+    if (!Array.isArray(raw) || raw.length < 9) return null;
+
+    const candle = {
+      time: Math.floor(Number(raw[0]) / 1000),
+      open: Number(raw[1]),
+      high: Number(raw[2]),
+      low: Number(raw[3]),
+      close: Number(raw[4]),
+      volume: Number(raw[5]),
+      confirmed: raw[8] === "1",
+    };
+
+    if (
+      !Number.isFinite(candle.time) ||
+      !Number.isFinite(candle.open) ||
+      !Number.isFinite(candle.high) ||
+      !Number.isFinite(candle.low) ||
+      !Number.isFinite(candle.close) ||
+      candle.open <= 0 ||
+      candle.high <= 0 ||
+      candle.low <= 0 ||
+      candle.close <= 0
+    ) {
+      return null;
+    }
+
+    return candle;
+  }
+
+  function connectSocket() {
+    if (!active) return;
+
+    try {
+      socket = new WebSocket(
+        "wss://ws.okx.com:8443/ws/v5/business"
+      );
+
+      socket.onopen = () => {
+        if (!active) return;
+
+        reconnectDelay = 1000;
+        setChartStatus("live");
+
+        socket.send(JSON.stringify({
+          op: "subscribe",
+          args: [
+            {
+              channel,
+              instId: instrument,
+            },
+          ],
+        }));
+
+        heartbeatTimer = setInterval(() => {
+          if (socket?.readyState === WebSocket.OPEN) {
+            socket.send("ping");
+          }
+        }, 25000);
+      };
+
+      socket.onmessage = (event) => {
+        if (!active) return;
+
+        if (event.data === "pong") return;
+
+        try {
+          const payload = JSON.parse(event.data);
+
+          if (payload.event === "error") {
+            console.error("Erreur WebSocket OKX :", payload);
+            setChartStatus("offline");
+            return;
+          }
+
+          if (
+            payload.arg?.channel !== channel ||
+            payload.arg?.instId !== instrument ||
+            !Array.isArray(payload.data)
+          ) {
+            return;
+          }
+
+          const incoming = payload.data
+            .map(updateCandle)
+            .filter(Boolean);
+
+          if (!incoming.length) return;
+
+          setChartCandles((previous) => {
+            const next = [...previous];
+
+            for (const candle of incoming) {
+              const index = next.findIndex(
+                (item) => item.time === candle.time
+              );
+
+              if (index >= 0) {
+                next[index] = candle;
+              } else {
+                next.push(candle);
+              }
+            }
+
+            next.sort((a, b) => a.time - b.time);
+
+            return next.slice(-100);
+          });
+
+          setChartLoading(false);
+          setChartStatus("live");
+        } catch (error) {
+          console.error("Lecture du flux OKX :", error);
+        }
+      };
+
+      socket.onerror = () => {
+        if (active) setChartStatus("reconnecting");
+      };
+
+      socket.onclose = () => {
+        clearInterval(heartbeatTimer);
+
+        if (!active) return;
+
+        setChartStatus("reconnecting");
+
+        reconnectTimer = setTimeout(() => {
+          connectSocket();
+        }, reconnectDelay);
+
+        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+      };
+    } catch (error) {
+      console.error("Connexion WebSocket OKX :", error);
+
+      if (active) {
+        setChartStatus("reconnecting");
+        reconnectTimer = setTimeout(connectSocket, reconnectDelay);
+        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+      }
+    }
+  }
+
+  async function loadHistory() {
+    controller = new AbortController();
+
+    try {
+      const response = await fetch(
+        `/api/market-data?symbol=${symbol}&bar=${chartTimeframe}`,
+        {
+          cache: "no-store",
+          signal: controller.signal,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error("Historique du marché indisponible.");
+      }
+
+      if (!active) return;
+
+      setChartCandles(result.candles || []);
+      setChartLoading(false);
+
+      connectSocket();
+    } catch (error) {
+      if (error.name === "AbortError" || !active) return;
+
+      console.error("Chargement historique OKX :", error);
+      setChartLoading(false);
+      setChartStatus("offline");
+
+      // Le WebSocket peut néanmoins fournir les prochaines bougies.
+      connectSocket();
+    }
+  }
+
+  loadHistory();
+
+  return () => {
+    active = false;
+
+    controller?.abort();
+    clearTimeout(reconnectTimer);
+    clearInterval(heartbeatTimer);
+
+    if (socket) {
+      socket.onclose = null;
+      socket.close();
+    }
+  };
+}, [symbol, chartTimeframe]);
+
+  
 
 
   useEffect(() => {
