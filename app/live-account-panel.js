@@ -631,46 +631,216 @@ useEffect(() => {
             </div>
           </div>
 
-          <div style={{
+                    <div style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
             gap: "16px",
-            marginBottom: "24px"
+            marginBottom: "24px",
           }}>
-            <div style={cardStyle}>
+            <div style={{
+              background: "linear-gradient(145deg, #142d2b, #101d29)",
+              border: "1px solid #28594c",
+              borderRadius: "16px",
+              padding: "20px",
+            }}>
               <div style={{
                 display: "flex",
+                justifyContent: "space-between",
                 alignItems: "center",
-                gap: "12px"
+                gap: "12px",
               }}>
-                <div style={assetIconStyle("#26a17b")}>₮</div>
-                <div>
-                  <h3 style={{ margin: 0 }}>Tether</h3>
-                  <p style={mutedStyle}>USDT · BEP-20</p>
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                }}>
+                  <div style={{
+                    width: "42px",
+                    height: "42px",
+                    borderRadius: "50%",
+                    background: "rgba(38, 161, 123, 0.16)",
+                    border: "1px solid rgba(38, 161, 123, 0.4)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#26a17b",
+                    fontSize: "23px",
+                    fontWeight: 700,
+                  }}>
+                    ₮
+                  </div>
+
+                  <div>
+                    <h3 style={{
+                      margin: 0,
+                      color: "#ffffff",
+                      fontSize: "16px",
+                    }}>
+                      Tether
+                    </h3>
+                    <p style={{
+                      margin: "4px 0 0",
+                      color: "#9bb8c8",
+                      fontSize: "11px",
+                    }}>
+                      USDT
+                    </p>
+                  </div>
                 </div>
+
+                <span style={{
+                  padding: "6px 9px",
+                  borderRadius: "7px",
+                  background: "rgba(38, 161, 123, 0.12)",
+                  color: "#69d6a4",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                }}>
+                  BEP-20
+                </span>
               </div>
 
-              <h2 style={{ fontSize: "26px", marginBottom: 0 }}>
-                {formatBalance(balances.USDT)} USDT
-              </h2>
+              <div style={{
+                borderTop: "1px solid rgba(174, 199, 220, 0.14)",
+                marginTop: "20px",
+                paddingTop: "17px",
+              }}>
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  letterSpacing: "1px",
+                  margin: "0 0 8px",
+                }}>
+                  SOLDE DISPONIBLE
+                </p>
+
+                <div style={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  flexWrap: "wrap",
+                  gap: "7px",
+                }}>
+                  <strong style={{
+                    color: "#ffffff",
+                    fontSize: "27px",
+                    fontWeight: 800,
+                    overflowWrap: "anywhere",
+                  }}>
+                    {formatBalance(balances.USDT)}
+                  </strong>
+                  <span style={{
+                    color: "#69d6a4",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                  }}>
+                    USDT
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div style={cardStyle}>
+            <div style={{
+              background: "linear-gradient(145deg, #172b40, #111c2c)",
+              border: "1px solid #31577c",
+              borderRadius: "16px",
+              padding: "20px",
+            }}>
               <div style={{
                 display: "flex",
+                justifyContent: "space-between",
                 alignItems: "center",
-                gap: "12px"
+                gap: "12px",
               }}>
-                <div style={assetIconStyle("#2775ca")}>$</div>
-                <div>
-                  <h3 style={{ margin: 0 }}>USD Coin</h3>
-                  <p style={mutedStyle}>USDC · BEP-20</p>
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                }}>
+                  <div style={{
+                    width: "42px",
+                    height: "42px",
+                    borderRadius: "50%",
+                    background: "rgba(39, 117, 202, 0.16)",
+                    border: "1px solid rgba(39, 117, 202, 0.4)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#5b9de8",
+                    fontSize: "23px",
+                    fontWeight: 700,
+                  }}>
+                    $
+                  </div>
+
+                  <div>
+                    <h3 style={{
+                      margin: 0,
+                      color: "#ffffff",
+                      fontSize: "16px",
+                    }}>
+                      USD Coin
+                    </h3>
+                    <p style={{
+                      margin: "4px 0 0",
+                      color: "#9bb8c8",
+                      fontSize: "11px",
+                    }}>
+                      USDC
+                    </p>
+                  </div>
                 </div>
+
+                <span style={{
+                  padding: "6px 9px",
+                  borderRadius: "7px",
+                  background: "rgba(39, 117, 202, 0.14)",
+                  color: "#82b9f5",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                }}>
+                  BEP-20
+                </span>
               </div>
 
-              <h2 style={{ fontSize: "26px", marginBottom: 0 }}>
-                {formatBalance(balances.USDC)} USDC
-              </h2>
+              <div style={{
+                borderTop: "1px solid rgba(174, 199, 220, 0.14)",
+                marginTop: "20px",
+                paddingTop: "17px",
+              }}>
+                <p style={{
+                  color: "#9bb8c8",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  letterSpacing: "1px",
+                  margin: "0 0 8px",
+                }}>
+                  SOLDE DISPONIBLE
+                </p>
+
+                <div style={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  flexWrap: "wrap",
+                  gap: "7px",
+                }}>
+                  <strong style={{
+                    color: "#ffffff",
+                    fontSize: "27px",
+                    fontWeight: 800,
+                    overflowWrap: "anywhere",
+                  }}>
+                    {formatBalance(balances.USDC)}
+                  </strong>
+                  <span style={{
+                    color: "#82b9f5",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                  }}>
+                    USDC
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
