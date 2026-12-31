@@ -10,7 +10,7 @@ import {
   subscribeToMarketPrices,
 } from "@/lib/trading";
 
-export default function TradingPanel({ user }) {
+export default function TradingPanel({ user, initialSymbol = "BTC" }) {
   const [symbol, setSymbol] = useState("BTC");
   const [side, setSide] = useState("buy");
   const [orderType, setOrderType] = useState("market");
