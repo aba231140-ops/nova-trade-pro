@@ -1089,12 +1089,110 @@ export class WithdrawalState {
         }, 409);
       }
 
-      await this.state.storage.put("execution", {
-        requestId,
-        payloadHash,
-        status: "started",
-        startedAt: new Date().toISOString()
-      });
+            if (!this.env.WALLET_EXECUTION_QUEUE) {
+        return json({
+          ok: false,
+          requestId,
+          error: "WALLET_EXECUTION_QUEUE_NOT_CONFIGURED"
+        }, 503);
+      }
+
+      let walletAddress;
+
+      try {
+        walletAddress = getAddress(
+          body.sourceAddress || ""
+        ).toLowerCase();
+      } catch {
+        return json({
+          ok: false,
+          requestId,
+          error: "INVALID_SOURCE_WALLET"
+        }, 400);
+      }
+
+      const queueId =
+        this.env.WALLET_EXECUTION_QUEUE.idFromName(
+          walletAddress
+        );
+
+      const queueStub =
+        this.env.WALLET_EXECUTION_QUEUE.get(queueId);
+
+      let acquireResponse;
+      let acquireResult;
+
+      try {
+        acquireResponse = await queueStub.fetch(
+          "https://wallet-queue.internal/lock",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              action: "acquire",
+              requestId
+            })
+          }
+        );
+
+        acquireResult = await acquireResponse.json();
+      } catch {
+        return json({
+          ok: false,
+          requestId,
+          error: "WALLET_QUEUE_UNAVAILABLE"
+        }, 503);
+      }
+
+      if (
+        !acquireResponse.ok ||
+        acquireResult?.acquired !== true
+      ) {
+        return json({
+          ok: false,
+          requestId,
+          status: acquireResult?.status || "wallet_busy",
+          error: acquireResult?.error ||
+            "WALLET_EXECUTION_LOCK_FAILED"
+        }, acquireResponse.status || 503);
+      }
+
+      try {
+        await this.state.storage.put("execution", {
+          requestId,
+          payloadHash,
+          sourceAddress: walletAddress,
+          status: "started",
+          walletLockAcquired: true,
+          startedAt: new Date().toISOString()
+        });
+      } catch {
+        try {
+          await queueStub.fetch(
+            "https://wallet-queue.internal/release",
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json"
+              },
+              body: JSON.stringify({
+                action: "release",
+                requestId
+              })
+            }
+          );
+        } catch {
+          // Le verrou reste conservé si sa libération est incertaine.
+        }
+
+        return json({
+          ok: false,
+          requestId,
+          error: "EXECUTION_STATE_PERSISTENCE_FAILED"
+        }, 503);
+      }
 
       let response;
 
