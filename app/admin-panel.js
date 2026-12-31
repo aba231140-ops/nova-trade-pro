@@ -440,6 +440,112 @@ export default function AdminPanel({ user }) {
           Gestion et validation des demandes de retrait Live Account.
         </p>
       </header>
+          <section style={styles.card}>
+        <div style={{ marginBottom: 18 }}>
+          <div style={styles.eyebrow}>LIVE ACCOUNT · BNB SMART CHAIN</div>
+          <h2 style={{ fontSize: 19, margin: "8px 0" }}>
+            Marchés Spot LIVE
+          </h2>
+          <p style={styles.muted}>
+            Catalogue des paires disponibles dans le terminal LIVE.
+            L'activation réelle exige la validation technique du marché.
+          </p>
+        </div>
+
+        {marketMessage && (
+          <p style={{ fontSize: 12, marginBottom: 14 }}>
+            {marketMessage}
+          </p>
+        )}
+
+        {marketsLoading ? (
+          <p style={styles.muted}>Chargement des marchés...</p>
+        ) : marketsError ? (
+          <>
+            <p style={{ color: "#ff8585", fontSize: 13 }}>
+              {marketsError}
+            </p>
+            <button
+              style={{
+                ...styles.button,
+                background: "#263b5b",
+                color: "#fff",
+              }}
+              onClick={loadLiveMarkets}
+            >
+              Réessayer
+            </button>
+          </>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            {liveMarkets.map((market) => (
+              <article
+                key={market.id}
+                style={{
+                  padding: 14,
+                  borderRadius: 10,
+                  background: "rgba(7, 14, 27, .65)",
+                  border: "1px solid rgba(120, 150, 190, .16)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div>
+                    <strong style={{ fontSize: 16 }}>
+                      {market.baseAsset}/USDT
+                    </strong>
+                    <p style={styles.muted}>
+                      {market.displayName} · BNB Smart Chain
+                    </p>
+                  </div>
+
+                  <span
+                    style={{
+                      color: market.enabled ? "#55d6a5" : "#f4bd65",
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {market.enabled ? "ACTIF" : "EN ATTENTE"}
+                  </span>
+                </div>
+
+                <p style={{ ...styles.muted, margin: "12px 0" }}>
+                  Contrat :{" "}
+                  {market.contractVerified ? "Vérifié" : "À vérifier"}
+                  {" · "}
+                  Liquidité :{" "}
+                  {market.liquidityVerified ? "Vérifiée" : "À vérifier"}
+                </p>
+
+                <button
+                  style={{
+                    ...styles.button,
+                    background: market.enabled ? "#713b48" : "#245a83",
+                    color: "#fff",
+                    opacity: marketProcessingId === market.id ? 0.6 : 1,
+                  }}
+                  disabled={marketProcessingId !== null}
+                  onClick={() => handleMarketToggle(market)}
+                >
+                  {marketProcessingId === market.id
+                    ? "Traitement..."
+                    : market.enabled
+                      ? "Désactiver"
+                      : "Activer le trading"}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div style={styles.card}>
         <div
