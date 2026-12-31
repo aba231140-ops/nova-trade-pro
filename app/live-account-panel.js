@@ -723,117 +723,307 @@ useEffect(() => {
   {activeSection === "activity" && (
   <>
     <div style={{ ...cardStyle, marginBottom: "16px" }}>
-  <h2 style={{ marginTop: 0 }}>Historique des dépôts</h2>
-
-  {depositsLoading && (
-    <p style={mutedStyle}>Chargement des dépôts...</p>
-  )}
-
-  {depositsError && (
-    <p style={{ color: "#ffb4b4" }}>{depositsError}</p>
-  )}
-
-  {!depositsLoading && !depositsError && deposits.length === 0 && (
-    <p style={{ color: "#8d9bb5" }}>
-      Aucun dépôt enregistré pour le moment.
-    </p>
-  )}
-
-  {!depositsLoading && deposits.map((deposit) => (
-    <div
-      key={deposit.id}
-      style={{
-        padding: "14px 0",
-        borderTop: "1px solid #263247"
-      }}
-    >
       <div style={{
         display: "flex",
         justifyContent: "space-between",
+        alignItems: "center",
         flexWrap: "wrap",
-        gap: "8px"
+        gap: "12px",
+        marginBottom: "20px",
       }}>
-        <strong>
-          {deposit.asset || "Crypto"} · {deposit.network || "BNB Chain"}
-        </strong>
+        <div>
+          <h2 style={{ margin: 0 }}>Activité du compte</h2>
+          <p style={{ ...mutedStyle, marginTop: "8px" }}>
+            HISTORIQUE DES OPÉRATIONS LIVE
+          </p>
+        </div>
 
-        <strong style={{ color: "#69d6a4" }}>
-          {formatBalance(deposit.amount)} {deposit.asset}
-        </strong>
+        <span style={{
+          padding: "8px 12px",
+          borderRadius: "20px",
+          background: "#172b40",
+          color: "#9ec8ff",
+          fontSize: "12px",
+          fontWeight: 700,
+        }}>
+          {activityItems.length} opération(s)
+        </span>
       </div>
 
-      <p style={mutedStyle}>
-        {deposit.createdAt
-          ? new Date(deposit.createdAt).toLocaleString("fr-FR")
-          : "Date indisponible"}
-      </p>
+      {depositsLoading || withdrawalsLoading ? (
+        <p style={mutedStyle}>Actualisation de votre activité...</p>
+      ) : null}
 
-      <div style={{
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "8px",
-  alignItems: "center",
-  marginTop: "12px",
-}}>
-  <span style={{
-    display: "inline-block",
-    padding: "7px 11px",
-    borderRadius: "20px",
-    background: deposit.status === "credited"
-      ? "#153b30"
-      : "#49391d",
-    color: deposit.status === "credited"
-      ? "#69d6a4"
-      : "#f6c76b",
-    fontSize: "12px",
-    fontWeight: 700,
-  }}>
-    {getDepositStatusLabel(deposit.status)}
-  </span>
-</div>
-
-<p style={{
-  color: "#8d9bb5",
-  fontSize: "12px",
-  marginTop: "8px",
-}}>
-  Confirmations réseau : {
-    deposit.status === "credited"
-      ? 15
-      : Math.min(Number(deposit.confirmations || 0), 15)
-  } / 15
-  {deposit.status === "credited"
-    ? " · Dépôt crédité sur votre solde Live."
-    : ""}
-</p>
-
-{deposit.blockNumber && (
-  <p style={{
-    color: "#8d9bb5",
-    fontSize: "12px",
-  }}>
-    Bloc blockchain : {deposit.blockNumber}
-  </p>
-)}
-
-      {deposit.transactionHash && (
-        <a
-          href={`https://bscscan.com/tx/${deposit.transactionHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            color: "#69a9ff",
-            fontSize: "12px",
-            overflowWrap: "anywhere"
-          }}
-        >
-          Voir la transaction sur BscScan ↗
-        </a>
+      {depositsError && (
+        <p style={{ color: "#ffb4b4" }}>
+          Historique des dépôts : {depositsError}
+        </p>
       )}
+
+      {withdrawalsError && (
+        <p style={{ color: "#ffb4b4" }}>
+          Historique des retraits : {withdrawalsError}
+        </p>
+      )}
+
+      {!depositsLoading &&
+        !withdrawalsLoading &&
+        !depositsError &&
+        !withdrawalsError &&
+        activityItems.length === 0 && (
+          <div style={{
+            padding: "28px 16px",
+            textAlign: "center",
+            border: "1px dashed #30415a",
+            borderRadius: "12px",
+          }}>
+            <h3 style={{ marginTop: 0 }}>Aucune activité</h3>
+            <p style={{ color: "#8d9bb5", marginBottom: 0 }}>
+              Vos dépôts et retraits apparaîtront ici.
+            </p>
+          </div>
+        )}
+
+      {activityItems.map((item) => {
+        const isDeposit = item.activityType === "deposit";
+
+        return (
+          <div
+            key={`${item.activityType}-${item.id}`}
+            style={{
+              padding: "18px 0",
+              borderTop: "1px solid #263247",
+            }}
+          >
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}>
+              <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+              }}>
+                <div style={{
+                  width: "40px",
+                  height: "40px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "12px",
+                  background: isDeposit ? "#153b30" : "#302b42",
+                  color: isDeposit ? "#69d6a4" : "#c7a5ff",
+                  fontSize: "20px",
+                  fontWeight: 700,
+                }}>
+                  {isDeposit ? "↓" : "↑"}
+                </div>
+
+                <div>
+                  <strong style={{ display: "block" }}>
+                    {isDeposit ? "Dépôt reçu" : "Retrait demandé"}
+                  </strong>
+
+                  <span style={{
+                    color: "#8d9bb5",
+                    fontSize: "12px",
+                  }}>
+                    {item.asset || "Crypto"} · {
+                      item.network || "BNB Smart Chain"
+                    }
+                  </span>
+                </div>
+              </div>
+
+              <strong style={{
+                color: isDeposit ? "#69d6a4" : "#e8edf7",
+                fontSize: "17px",
+              }}>
+                {isDeposit ? "+" : "−"}
+                {formatBalance(item.amount)} {item.asset}
+              </strong>
+            </div>
+
+            <p style={{
+              color: "#8d9bb5",
+              fontSize: "12px",
+              margin: "12px 0",
+            }}>
+              {item.createdAt
+                ? new Date(item.createdAt).toLocaleString("fr-FR")
+                : "Date indisponible"}
+            </p>
+
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              alignItems: "center",
+            }}>
+              <span style={{
+                padding: "7px 11px",
+                borderRadius: "20px",
+                background: isDeposit
+                  ? item.status === "credited" ? "#153b30" : "#49391d"
+                  : getWithdrawalStatusStyle(item.status).background,
+                color: isDeposit
+                  ? item.status === "credited" ? "#69d6a4" : "#f6c76b"
+                  : getWithdrawalStatusStyle(item.status).color,
+                fontSize: "12px",
+                fontWeight: 700,
+              }}>
+                {isDeposit
+                  ? getDepositStatusLabel(item.status)
+                  : getWithdrawalStatusLabel(item.status)}
+              </span>
+
+              <span style={{
+                padding: "7px 11px",
+                borderRadius: "20px",
+                background: "#172b40",
+                color: "#9ec8ff",
+                fontSize: "12px",
+                fontWeight: 700,
+              }}>
+                {isDeposit ? "Dépôt" : "Retrait"}
+              </span>
+            </div>
+
+            {isDeposit && (
+              <>
+                <p style={{
+                  color: "#8d9bb5",
+                  fontSize: "12px",
+                  marginTop: "12px",
+                }}>
+                  Confirmations réseau : {
+                    item.status === "credited"
+                      ? 15
+                      : Math.min(Number(item.confirmations || 0), 15)
+                  } / 15
+                </p>
+
+                {item.blockNumber && (
+                  <p style={{
+                    color: "#8d9bb5",
+                    fontSize: "12px",
+                  }}>
+                    Bloc blockchain : {item.blockNumber}
+                  </p>
+                )}
+
+                {item.transactionHash && (
+                  <a
+                    href={`https://bscscan.com/tx/${item.transactionHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      color: "#69a9ff",
+                      fontSize: "12px",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    Voir le dépôt sur BscScan ↗
+                  </a>
+                )}
+              </>
+            )}
+
+            {!isDeposit && (
+              <>
+                {item.feeAmount != null && item.netAmount != null && (
+                  <div style={{
+                    marginTop: "12px",
+                    padding: "12px",
+                    borderRadius: "10px",
+                    background: "#0b1422",
+                    border: "1px solid #263247",
+                  }}>
+                    <p style={mutedStyle}>
+                      Montant demandé : {item.amount} {item.asset}
+                    </p>
+
+                    <p style={mutedStyle}>
+                      Commission : {item.feeAmount} {item.asset}
+                    </p>
+
+                    <p style={{
+                      color: "#69d6a4",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      marginBottom: 0,
+                    }}>
+                      Montant net : {item.netAmount} {item.asset}
+                    </p>
+                  </div>
+                )}
+
+                <p style={{
+                  color: "#8d9bb5",
+                  fontSize: "12px",
+                  marginTop: "12px",
+                }}>
+                  {getWithdrawalExecutionLabel(item.execution)}
+                </p>
+
+                {item.destinationAddress && (
+                  <p style={{
+                    color: "#8d9bb5",
+                    fontSize: "12px",
+                    overflowWrap: "anywhere",
+                  }}>
+                    Destination : {item.destinationAddress}
+                  </p>
+                )}
+
+                {item.netTransferTxHash && (
+                  <p style={{ fontSize: "12px" }}>
+                    <a
+                      href={`https://bscscan.com/tx/${item.netTransferTxHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#69a9ff" }}
+                    >
+                      Transaction du retrait sur BscScan ↗
+                    </a>
+                  </p>
+                )}
+
+                {item.commissionTxHash && (
+                  <p style={{ fontSize: "12px" }}>
+                    <a
+                      href={`https://bscscan.com/tx/${item.commissionTxHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#69a9ff" }}
+                    >
+                      Transaction de commission sur BscScan ↗
+                    </a>
+                  </p>
+                )}
+
+                {item.fundingTxHash && (
+                  <p style={{ fontSize: "12px" }}>
+                    <a
+                      href={`https://bscscan.com/tx/${item.fundingTxHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#69a9ff" }}
+                    >
+                      Transaction des frais réseau sur BscScan ↗
+                    </a>
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
-  ))}
-    </div>
-      </>
+  </>
 )}
   {activeSection === "portfolio" && (
   <>
