@@ -65,6 +65,11 @@ export default function AdminPanel({ user }) {
   const [preflightById, setPreflightById] = useState({});
   const [preflightProcessingId, setPreflightProcessingId] =
     useState(null);
+    const [liveMarkets, setLiveMarkets] = useState([]);
+  const [marketsLoading, setMarketsLoading] = useState(true);
+  const [marketsError, setMarketsError] = useState("");
+  const [marketMessage, setMarketMessage] = useState("");
+  const [marketProcessingId, setMarketProcessingId] = useState(null);
 
   const loadWithdrawals = useCallback(async () => {
     if (!user) {
