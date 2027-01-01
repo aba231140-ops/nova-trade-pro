@@ -409,6 +409,8 @@ async function verifyMarket(provider, document) {
     liquidityVerified: result.liquidityVerified,
     verificationErrors: result.errors,
     verifiedPools: result.pools,
+    verifiedExecutionRouter: executionRouter,
+executionReady: result.executionReady,
     lastVerificationAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   };
