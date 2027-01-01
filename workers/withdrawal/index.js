@@ -1102,6 +1102,109 @@ export default {
         }, 503);
       }
         }
+    
+    if (
+      request.method === "POST" &&
+      url.pathname === "/v1/spot/wallet-queue"
+    ) {
+      if (!authenticate(request, env)) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      if (!env.WALLET_EXECUTION_QUEUE) {
+        return json({
+          ok: false,
+          error: "WALLET_EXECUTION_QUEUE_NOT_CONFIGURED"
+        }, 503);
+      }
+
+      let body;
+
+      try {
+        const raw = await request.text();
+
+        if (raw.length > 2048) {
+          return json({
+            ok: false,
+            error: "REQUEST_TOO_LARGE"
+          }, 413);
+        }
+
+        body = JSON.parse(raw);
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_JSON"
+        }, 400);
+      }
+
+      const action = String(body?.action || "");
+      const requestId = String(body?.requestId || "");
+      let walletAddress;
+
+      if (
+        !["acquire", "release", "inspect"].includes(action)
+      ) {
+        return json({
+          ok: false,
+          error: "INVALID_QUEUE_ACTION"
+        }, 400);
+      }
+
+      if (
+        action !== "inspect" &&
+        !/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)
+      ) {
+        return json({
+          ok: false,
+          error: "INVALID_REQUEST_ID"
+        }, 400);
+      }
+
+      try {
+        walletAddress = getAddress(
+          body?.walletAddress || ""
+        ).toLowerCase();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_SOURCE_WALLET"
+        }, 400);
+      }
+
+      try {
+        const queueId =
+          env.WALLET_EXECUTION_QUEUE.idFromName(
+            walletAddress
+          );
+
+        const queueStub =
+          env.WALLET_EXECUTION_QUEUE.get(queueId);
+
+        return await queueStub.fetch(
+          "https://wallet-queue.internal/lock",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              action,
+              requestId
+            })
+          }
+        );
+      } catch {
+        return json({
+          ok: false,
+          error: "WALLET_QUEUE_UNAVAILABLE"
+        }, 503);
+      }
+    }
+
 
     if (
   request.method === "POST" &&
