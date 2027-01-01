@@ -1407,13 +1407,13 @@ export default {
       const monitorSecret = env.LIVE_SPOT_MONITOR_SECRET;
 
       if (
-        typeof monitorUrl !== "string" ||
-        !monitorUrl.startsWith("https://") ||
-        typeof monitorSecret !== "string" ||
-        monitorSecret.length < 24
-      ) {
-        console.error("LIVE Spot monitor configuration missing.");
-        return;
+  typeof monitorUrl !== "string" ||
+  !monitorUrl.startsWith("https://") ||
+  typeof monitorSecret !== "string" ||
+  !monitorSecret
+) {
+  console.error("LIVE Spot monitor configuration missing.");
+  return;
       }
 
       try {
