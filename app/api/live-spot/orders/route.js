@@ -130,7 +130,7 @@ async function verifyWallet(account) {
   }
 }
 
-async function loadAuthorizedAccount(uid) {
+async function loadAuthorizedAccount(uid, requireTrading = true) {
   const accountRef = adminDb.collection("liveAccounts").doc(uid);
   const snapshot = await accountRef.get();
 
