@@ -193,7 +193,10 @@ async function loadVerifiedMarket(marketId) {
 export async function GET(request) {
   try {
     const decoded = await authenticate(request);
-    const { accountRef } = await loadAuthorizedAccount(decoded.uid);
+    const { accountRef } = await loadAuthorizedAccount(
+  decoded.uid,
+  false
+);
 
     const snapshot = await accountRef
       .collection("spotOrders")
