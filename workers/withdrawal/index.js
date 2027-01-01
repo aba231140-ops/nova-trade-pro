@@ -1394,12 +1394,74 @@ export default {
       }
     }
 
+    
     return json({
       ok: false,
       error: "NOT_FOUND"
     }, 404);
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil((async () => {
+      const monitorUrl = env.LIVE_SPOT_MONITOR_URL;
+      const monitorSecret = env.LIVE_SPOT_MONITOR_SECRET;
+
+      if (
+        typeof monitorUrl !== "string" ||
+        !monitorUrl.startsWith("https://") ||
+        typeof monitorSecret !== "string" ||
+        monitorSecret.length < 24
+      ) {
+        console.error("LIVE Spot monitor configuration missing.");
+        return;
+      }
+
+      try {
+        const response = await fetch(monitorUrl, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${monitorSecret}`,
+            "content-type": "application/json"
+          },
+          body: "{}",
+          signal: AbortSignal.timeout(45000)
+        });
+
+        if (!response.ok) {
+          console.error(
+            "LIVE Spot monitor HTTP error:",
+            response.status,
+            (await response.text()).slice(0, 500)
+          );
+          return;
+        }
+
+        const result = await response.json();
+
+        if (
+          result?.success !== true ||
+          result?.mode !== "read_only_monitor"
+        ) {
+          console.error("Unexpected LIVE Spot monitor response.");
+          return;
+        }
+
+        console.log("LIVE Spot monitor completed:", JSON.stringify({
+          scannedOrders: result.scannedOrders,
+          triggeredOrders: result.triggeredOrders,
+          skippedOrders: result.skippedOrders,
+          blockNumber: result.blockNumber
+        }));
+      } catch (error) {
+        console.error(
+          "LIVE Spot monitor failed:",
+          String(error?.message || error).slice(0, 300)
+        );
+      }
+    })());
   }
 };
+
 export class WithdrawalState {
   constructor(state, env) {
     this.state = state;
