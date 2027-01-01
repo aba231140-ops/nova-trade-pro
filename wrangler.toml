@@ -13,6 +13,9 @@ class_name = "WithdrawalState"
 [[durable_objects.bindings]]
 name = "WALLET_EXECUTION_QUEUE"
 class_name = "WalletExecutionQueue"
+[[durable_objects.bindings]]
+name = "SPOT_EXECUTION_STATE"
+class_name = "SpotExecutionState"
 
 [[migrations]]
 tag = "v1-withdrawal-state"
