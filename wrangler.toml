@@ -24,3 +24,6 @@ new_sqlite_classes = ["WithdrawalState"]
 [[migrations]]
 tag = "v2-wallet-execution-queue"
 new_sqlite_classes = ["WalletExecutionQueue"]
+[[migrations]]
+tag = "v3-spot-execution-state"
+new_sqlite_classes = ["SpotExecutionState"]
