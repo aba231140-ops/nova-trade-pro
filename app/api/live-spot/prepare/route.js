@@ -90,15 +90,73 @@ export async function POST(request) {
 
     const account = accountSnapshot.data();
 
+    
+    // Vérification obligatoire du portefeuille LIVE dérivé.
+    const addressIndex = account.depositAddressIndex;
+    const expectedAddress = account.depositAddress;
+
     if (
-      account.accountType !== "live" ||
-      account.ownerUid !== decoded.uid
+      !Number.isSafeInteger(addressIndex) ||
+      addressIndex < 0 ||
+      addressIndex >= 0x80000000 ||
+      typeof expectedAddress !== "string" ||
+      !/^0x[a-fA-F0-9]{40}$/.test(expectedAddress)
     ) {
       return jsonError(
-        "Correspondance du compte LIVE invalide.",
-        403
+        "Le portefeuille LIVE n'est pas encore vérifiable.",
+        409
       );
     }
+
+    const workerUrl = process.env.WITHDRAWAL_WORKER_URL;
+    const workerSecret = process.env.WITHDRAWAL_WORKER_SECRET;
+
+    if (!workerUrl || !workerSecret) {
+      return jsonError(
+        "Service de vérification indisponible.",
+        503
+      );
+    }
+
+    let walletResponse;
+
+    try {
+      walletResponse = await fetch(
+        `${workerUrl.replace(/\/+$/, "")}/v1/spot/wallet/verify`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${workerSecret}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            addressIndex,
+            expectedAddress,
+          }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(30000),
+        }
+      );
+    } catch {
+      return jsonError(
+        "Vérification du portefeuille momentanément indisponible.",
+        503
+      );
+    }
+
+    const walletResult = await walletResponse.json().catch(() => null);
+
+    if (
+      !walletResponse.ok ||
+      walletResult?.ok !== true ||
+      walletResult?.verified !== true
+    ) {
+      return jsonError(
+        "Le portefeuille LIVE n'a pas passé la vérification de sécurité.",
+        409
+      );
+    }
+
 
     if (account.permissions?.trading !== true) {
       return jsonError(
