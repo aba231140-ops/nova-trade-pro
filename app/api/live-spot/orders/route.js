@@ -147,8 +147,11 @@ async function loadAuthorizedAccount(uid, requireTrading = true) {
     throw new Error("LIVE_ACCOUNT_ACCESS_DENIED");
   }
 
-  if (account.permissions?.trading !== true) {
-    throw new Error("LIVE_TRADING_NOT_AUTHORIZED");
+  if (
+  requireTrading &&
+  account.permissions?.trading !== true
+) {
+  throw new Error("LIVE_TRADING_NOT_AUTHORIZED");
   }
 
   return { accountRef, account };
