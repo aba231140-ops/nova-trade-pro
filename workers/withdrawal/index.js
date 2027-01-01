@@ -109,6 +109,88 @@ function authenticate(request, env) {
     )
   );
 }
+async function verifySpotWallet(request, env) {
+  if (!authenticate(request, env)) {
+    return json({
+      ok: false,
+      error: "UNAUTHORIZED"
+    }, 401);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({
+      ok: false,
+      error: "INVALID_JSON"
+    }, 400);
+  }
+
+  const addressIndex = body?.addressIndex;
+  const expectedAddress = body?.expectedAddress;
+
+  if (
+    !Number.isSafeInteger(addressIndex) ||
+    addressIndex < 0 ||
+    addressIndex >= HARDENED
+  ) {
+    return json({
+      ok: false,
+      error: "ADDRESS_INDEX_INVALID"
+    }, 400);
+  }
+
+  if (typeof expectedAddress !== "string") {
+    return json({
+      ok: false,
+      error: "EXPECTED_ADDRESS_REQUIRED"
+    }, 400);
+  }
+
+  if (!env.BNB_ACCOUNT_XPRV) {
+    return json({
+      ok: false,
+      error: "BNB_ACCOUNT_XPRV_NOT_CONFIGURED"
+    }, 503);
+  }
+
+  try {
+    const wallet = deriveWallet(
+      env.BNB_ACCOUNT_XPRV,
+      addressIndex
+    );
+
+    const derivedAddress = getAddress(wallet.address);
+    const registeredAddress = getAddress(expectedAddress);
+
+    if (derivedAddress !== registeredAddress) {
+      return json({
+        ok: false,
+        verified: false,
+        error: "WALLET_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    return json({
+      ok: true,
+      verified: true,
+      chainId: CHAIN_ID,
+      addressIndex,
+      walletAddress: derivedAddress,
+      readOnly: true,
+      transactionsBroadcast: false
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      error: String(
+        error?.message || "WALLET_VERIFICATION_FAILED"
+      ).slice(0, 120)
+    }, 400);
+  }
+}
 
 function expectedCommission(amount) {
   const proportional = amount / 100n;
