@@ -376,6 +376,29 @@ async function verifyMarket(provider, document) {
       );
     }
   }
+    let executionRouter = {
+    verified: false,
+    reason: "MARKET_CONTRACT_OR_LIQUIDITY_NOT_VERIFIED",
+  };
+
+  if (result.contractVerified && result.liquidityVerified) {
+    try {
+      executionRouter = await verifyV2ExecutionRouter(provider);
+    } catch (error) {
+      executionRouter = {
+        verified: false,
+        reason: String(
+          error?.message || "ROUTER_VERIFICATION_FAILED"
+        ).slice(0, 120),
+      };
+    }
+  }
+
+  result.executionRouter = executionRouter;
+  result.executionReady =
+    result.contractVerified &&
+    result.liquidityVerified &&
+    executionRouter.verified === true;
 
   const safeToEnable =
     result.contractVerified &&
