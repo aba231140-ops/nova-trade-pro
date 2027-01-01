@@ -1025,6 +1025,83 @@ export default {
         }, 503);
       }
         }
+        if (
+      request.method === "POST" &&
+      url.pathname === "/v1/spot/state"
+    ) {
+      if (!authenticate(request, env)) {
+        return json({
+          ok: false,
+          error: "UNAUTHORIZED"
+        }, 401);
+      }
+
+      let body;
+
+      try {
+        body = await request.clone().json();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_JSON"
+        }, 400);
+      }
+
+      const requestId = String(body?.requestId || "");
+      const action = String(body?.action || "");
+
+      if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+        return json({
+          ok: false,
+          error: "INVALID_REQUEST_ID"
+        }, 400);
+      }
+
+      if (
+        ![
+          "begin",
+          "progress",
+          "inspect",
+          "finish"
+        ].includes(action)
+      ) {
+        return json({
+          ok: false,
+          error: "INVALID_SPOT_STATE_ACTION"
+        }, 400);
+      }
+
+      if (!env.SPOT_EXECUTION_STATE) {
+        return json({
+          ok: false,
+          error: "SPOT_EXECUTION_STATE_NOT_CONFIGURED"
+        }, 503);
+      }
+
+      try {
+        const stateId =
+          env.SPOT_EXECUTION_STATE.idFromName(requestId);
+
+        const stateStub =
+          env.SPOT_EXECUTION_STATE.get(stateId);
+
+        return stateStub.fetch(
+          "https://spot-execution-state.internal/state",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify(body)
+          }
+        );
+      } catch {
+        return json({
+          ok: false,
+          error: "SPOT_STATE_UNAVAILABLE"
+        }, 503);
+      }
+        }
 
     if (
   request.method === "POST" &&
