@@ -335,30 +335,48 @@ export async function POST(request) {
         throw new Error("LIVE_ACCOUNT_ACCESS_DENIED");
       }
 
-      if (orderSnapshot.exists || reservationSnapshot.exists) {
+            if (orderSnapshot.exists || reservationSnapshot.exists) {
         if (!orderSnapshot.exists || !reservationSnapshot.exists) {
           throw new Error("LIMIT_ORDER_RECORD_CONFLICT");
         }
 
         const existing = orderSnapshot.data();
+        const existingReservation = reservationSnapshot.data();
 
         const sameRequest =
           existing.ownerUid === decoded.uid &&
+          existing.accountType === "live" &&
           existing.marketId === marketId &&
           existing.side === side &&
           existing.quantityUnits === quantityUnits.toString() &&
-          existing.limitPriceUnits === priceUnits.toString();
+          existing.limitPriceUnits === priceUnits.toString() &&
+          existing.orderType === "limit" &&
+          existing.reservationId === reservationId;
 
-        if (!sameRequest) {
+        const validReservation =
+          existingReservation.ownerUid === decoded.uid &&
+          existingReservation.accountType === "live" &&
+          existingReservation.orderId === orderId &&
+          existingReservation.reservationId === reservationId &&
+          existingReservation.asset === reservedAsset &&
+          existingReservation.amountUnits === reservedUnits.toString() &&
+          existingReservation.kind === "persistent" &&
+          existingReservation.status === "reserved";
+
+        if (
+          !sameRequest ||
+          !validReservation ||
+          existing.status !== "open"
+        ) {
           throw new Error("LIMIT_ORDER_ID_CONFLICT");
         }
 
         return {
           existing: true,
           orderId,
-          status: existing.status,
+          status: "open",
         };
-      }
+            }
 
       const balance = readUnits(
         currentAccount,
