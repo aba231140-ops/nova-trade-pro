@@ -468,6 +468,19 @@ const marketCache = new Map();
         );
       }
     }
+    const lastOrderPath =
+  ordersSnapshot.size === MAX_ORDERS_PER_RUN
+    ? ordersSnapshot.docs[ordersSnapshot.docs.length - 1].ref.path
+    : null;
+
+await monitorStateRef.set(
+  {
+    lastOrderPath,
+    lastRunAt: FieldValue.serverTimestamp(),
+    lastScannedOrders: ordersSnapshot.size,
+  },
+  { merge: true }
+);
 
     return Response.json({
       success: true,
