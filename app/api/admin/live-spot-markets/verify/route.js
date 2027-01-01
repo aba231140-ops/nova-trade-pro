@@ -122,6 +122,56 @@ async function readToken(provider, address) {
     decimals: Number(decimals),
   };
 }
+async function verifyV2ExecutionRouter(provider) {
+  const code = await provider.getCode(V2_ROUTER);
+
+  if (!code || code === "0x") {
+    return {
+      verified: false,
+      reason: "ROUTER_CONTRACT_NOT_DEPLOYED",
+    };
+  }
+
+  const router = new Contract(
+    V2_ROUTER,
+    V2_ROUTER_ABI,
+    provider
+  );
+
+  const [factoryAddress, wrappedNativeAddress] =
+    await Promise.all([
+      router.factory(),
+      router.WETH(),
+    ]);
+
+  if (!sameAddress(factoryAddress, V2_FACTORY)) {
+    return {
+      verified: false,
+      reason: "ROUTER_FACTORY_MISMATCH",
+    };
+  }
+
+  const wrappedCode = await provider.getCode(
+    wrappedNativeAddress
+  );
+
+  if (!wrappedCode || wrappedCode === "0x") {
+    return {
+      verified: false,
+      reason: "WRAPPED_NATIVE_CONTRACT_NOT_DEPLOYED",
+    };
+  }
+
+  return {
+    verified: true,
+    protocol: "PancakeSwap V2",
+    routerAddress: V2_ROUTER,
+    factoryAddress,
+    wrappedNativeAddress,
+    chainId: 56,
+    verificationMethod: "router_factory_and_wrapped_native_code",
+  };
+}
 
 async function checkV2(provider, tokenAddress) {
   const factory = new Contract(
