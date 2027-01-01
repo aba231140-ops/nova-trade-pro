@@ -403,13 +403,40 @@ export async function POST(request) {
 
     const blockNumber = await provider.getBlockNumber();
 
-    const ordersSnapshot = await adminDb
-      .collectionGroup("spotOrders")
-      .where("status", "==", "open")
-      .limit(MAX_ORDERS_PER_RUN)
-      .get();
+    const monitorStateRef = adminDb
+  .collection("system")
+  .doc("liveSpotMonitorState");
 
-    const marketCache = new Map();
+const monitorStateSnapshot = await monitorStateRef.get();
+
+const cursorPath =
+  typeof monitorStateSnapshot.data()?.lastOrderPath === "string"
+    ? monitorStateSnapshot.data().lastOrderPath
+    : null;
+
+let query = adminDb
+  .collectionGroup("spotOrders")
+  .where("status", "==", "open")
+  .orderBy(FieldPath.documentId());
+
+if (cursorPath) {
+  query = query.startAfter(cursorPath);
+}
+
+let ordersSnapshot = await query
+  .limit(MAX_ORDERS_PER_RUN)
+  .get();
+
+if (ordersSnapshot.empty && cursorPath) {
+  ordersSnapshot = await adminDb
+    .collectionGroup("spotOrders")
+    .where("status", "==", "open")
+    .orderBy(FieldPath.documentId())
+    .limit(MAX_ORDERS_PER_RUN)
+    .get();
+}
+
+const marketCache = new Map();
 
     let triggered = 0;
     let notTriggered = 0;
