@@ -1,0 +1,262 @@
+
+import { adminAuth, adminDb } from "@/lib/firebase-admin";
+import { getLiveAssetBalance } from "@/lib/live-ledger";
+import { parseUnits, formatUnits } from "ethers";
+import { POST as createQuote } from "../quote/route";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const FEE_BPS = 50n;
+
+function jsonError(message, status = 400) {
+  return Response.json(
+    {
+      success: false,
+      message,
+      readOnly: true,
+      reserved: false,
+      transactionsBroadcast: false,
+    },
+    { status }
+  );
+}
+
+async function authenticate(request) {
+  const authorization = request.headers.get("authorization");
+
+  if (!authorization?.startsWith("Bearer ")) {
+    throw new Error("UNAUTHORIZED");
+  }
+
+  return adminAuth.verifyIdToken(authorization.slice(7));
+}
+
+function validMarketId(value) {
+  return (
+    typeof value === "string" &&
+    /^[A-Z0-9]+_USDT$/.test(value)
+  );
+}
+
+export async function POST(request) {
+  try {
+    const decoded = await authenticate(request);
+    const body = await request.json();
+
+    const marketId = String(body?.marketId || "");
+    const side = body?.side;
+    const amountText = String(body?.amountIn || "");
+
+    if (!validMarketId(marketId)) {
+      return jsonError("Marché invalide.", 400);
+    }
+
+    if (!["buy", "sell"].includes(side)) {
+      return jsonError("Sens de l'ordre invalide.", 400);
+    }
+
+    if (
+      amountText.length > 50 ||
+      !/^\d+(\.\d+)?$/.test(amountText)
+    ) {
+      return jsonError("Montant invalide.", 400);
+    }
+
+    const accountRef = adminDb
+      .collection("liveAccounts")
+      .doc(decoded.uid);
+
+    const accountSnapshot = await accountRef.get();
+
+    if (!accountSnapshot.exists) {
+      return jsonError("Compte LIVE introuvable.", 404);
+    }
+
+    const account = accountSnapshot.data();
+
+    if (
+      account.accountType !== "live" ||
+      account.ownerUid !== decoded.uid
+    ) {
+      return jsonError(
+        "Correspondance du compte LIVE invalide.",
+        403
+      );
+    }
+
+    if (account.permissions?.trading !== true) {
+      return jsonError(
+        "Le trading LIVE n'est pas encore autorisé sur ce compte.",
+        403
+      );
+    }
+
+    const marketRef = adminDb
+      .collection("liveSpotMarkets")
+      .doc(marketId);
+
+    const marketSnapshot = await marketRef.get();
+
+    if (!marketSnapshot.exists) {
+      return jsonError("Marché introuvable.", 404);
+    }
+
+    const market = marketSnapshot.data();
+
+    if (
+      market.enabled !== true ||
+      market.chainId !== 56 ||
+      market.contractVerified !== true ||
+      market.liquidityVerified !== true ||
+      !Number.isInteger(market.baseDecimals) ||
+      !Number.isInteger(market.quoteDecimals) ||
+      !Array.isArray(market.verifiedPools) ||
+      market.verifiedPools.length === 0
+    ) {
+      return jsonError(
+        "Ce marché n'est pas autorisé pour le trading LIVE.",
+        409
+      );
+    }
+
+    const decimalsIn =
+      side === "buy"
+        ? market.quoteDecimals
+        : market.baseDecimals;
+
+    const inputAsset =
+      side === "buy"
+        ? "USDT"
+        : market.baseAsset;
+
+    const amountUnits = parseUnits(
+      amountText,
+      decimalsIn
+    );
+
+    if (amountUnits <= 0n) {
+      return jsonError("Montant invalide.", 400);
+    }
+
+    const authorization = request.headers.get("authorization");
+
+    const quoteRequest = new Request(
+      "http://localhost/api/live-spot/quote",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization,
+        },
+        body: JSON.stringify({
+          marketId,
+          side,
+          amountIn: amountText,
+        }),
+      }
+    );
+
+    const quoteResponse = await createQuote(quoteRequest);
+    const quote = await quoteResponse.json();
+
+    if (!quoteResponse.ok || quote.success !== true) {
+      return jsonError(
+        quote.message || "La cotation n'est pas disponible.",
+        quoteResponse.status || 503
+      );
+    }
+
+    if (
+      !quote.expiresAt ||
+      Date.parse(quote.expiresAt) <= Date.now()
+    ) {
+      return jsonError(
+        "La cotation a expiré. Demandez une nouvelle cotation.",
+        409
+      );
+    }
+
+    const outputUnits = parseUnits(
+      String(quote.amountOut),
+      side === "buy"
+        ? market.baseDecimals
+        : market.quoteDecimals
+    );
+
+    const feeNotional =
+      side === "buy" ? amountUnits : outputUnits;
+
+    const feeUnits =
+      (feeNotional * FEE_BPS + 5000n) / 10000n;
+
+    const requiredUnits =
+      side === "buy"
+        ? amountUnits + feeUnits
+        : amountUnits;
+
+    const balance = await getLiveAssetBalance(
+      decoded.uid,
+      inputAsset
+    );
+
+    const availableUnits = BigInt(balance.availableUnits);
+
+    if (availableUnits < requiredUnits) {
+      return jsonError(
+        `Solde disponible insuffisant en ${inputAsset}.`,
+        409
+      );
+    }
+
+    return Response.json({
+      success: true,
+      status: "prepared_read_only",
+      accountType: "live",
+      network: "BNB Smart Chain",
+      chainId: 56,
+      marketId,
+      side,
+      inputAsset,
+      amountIn: quote.amountIn,
+      amountOut: quote.amountOut,
+      fee: {
+        asset: "USDT",
+        totalUnits: feeUnits.toString(),
+        total: formatUnits(
+          feeUnits,
+          market.quoteDecimals
+        ),
+        totalBps: 50,
+        gasContributionBps: 20,
+        commercialCommissionBps: 30,
+      },
+      balance: {
+        asset: inputAsset,
+        availableUnits: balance.availableUnits,
+        requiredUnits: requiredUnits.toString(),
+      },
+      quote: {
+        bestPool: quote.bestPool,
+        priceImpactPercent: quote.priceImpactPercent,
+        quotedAt: quote.quotedAt,
+        expiresAt: quote.expiresAt,
+      },
+      readOnly: true,
+      reserved: false,
+      debited: false,
+      transactionsBroadcast: false,
+    });
+  } catch (error) {
+    if (error.message === "UNAUTHORIZED") {
+      return jsonError("Connexion requise.", 401);
+    }
+
+    console.error("Préparation Spot LIVE :", error);
+
+    return jsonError(
+      "Impossible de préparer cet ordre LIVE.",
+      500
+    );
+  }
+}
