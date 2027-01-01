@@ -89,6 +89,15 @@ export async function POST(request) {
     }
 
     const account = accountSnapshot.data();
+    if (
+  account.accountType !== "live" ||
+  account.ownerUid !== decoded.uid
+) {
+  return jsonError(
+    "Accès au compte LIVE refusé.",
+    403
+  );
+    }
 
     
     // Vérification obligatoire du portefeuille LIVE dérivé.
