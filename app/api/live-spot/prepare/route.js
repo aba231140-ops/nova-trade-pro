@@ -39,6 +39,21 @@ function validMarketId(value) {
   );
 }
 
+function validAmountPrecision(value, decimals) {
+  if (
+    typeof value !== "string" ||
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 36
+  ) {
+    return false;
+  }
+
+  const fraction = value.split(".")[1] || "";
+
+  return fraction.length <= decimals;
+}
+
 export async function POST(request) {
   try {
     const decoded = await authenticate(request);
@@ -111,6 +126,13 @@ export async function POST(request) {
       market.liquidityVerified !== true ||
       !Number.isInteger(market.baseDecimals) ||
       !Number.isInteger(market.quoteDecimals) ||
+      market.baseDecimals < 0 ||
+      market.baseDecimals > 36 ||
+      market.quoteDecimals < 0 ||
+      market.quoteDecimals > 36 ||
+      typeof market.baseAsset !== "string" ||
+      !/^[A-Z0-9]{2,20}$/.test(market.baseAsset) ||
+      marketId !== `${market.baseAsset}_USDT` ||
       !Array.isArray(market.verifiedPools) ||
       market.verifiedPools.length === 0
     ) {
@@ -129,6 +151,13 @@ export async function POST(request) {
       side === "buy"
         ? "USDT"
         : market.baseAsset;
+
+    if (!validAmountPrecision(amountText, decimalsIn)) {
+      return jsonError(
+        "Le montant comporte trop de décimales pour cet actif.",
+        400
+      );
+    }
 
     const amountUnits = parseUnits(
       amountText,
