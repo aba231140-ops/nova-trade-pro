@@ -948,6 +948,11 @@ export default {
         mode: "withdrawal-engine",
         chainId: CHAIN_ID
       });
+    }    if (
+      request.method === "POST" &&
+      url.pathname === "/v1/spot/wallet/verify"
+    ) {
+      return verifySpotWallet(request, env);
     }
 
     if (
