@@ -506,7 +506,10 @@ export async function DELETE(request) {
       return jsonError("Identifiant d'ordre invalide.", 400);
     }
 
-    const { accountRef } = await loadAuthorizedAccount(decoded.uid);
+    const { accountRef } = await loadAuthorizedAccount(
+  decoded.uid,
+  false
+);
 
     const orderRef = accountRef
       .collection("spotOrders")
