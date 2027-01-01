@@ -186,11 +186,17 @@ export async function POST(request) {
 
     const market = marketSnapshot.data();
 
-    if (
+        if (
       market.enabled !== true ||
       market.chainId !== 56 ||
       market.contractVerified !== true ||
       market.liquidityVerified !== true ||
+      market.executionReady !== true ||
+      market.verifiedExecutionRouter?.verified !== true ||
+      market.verifiedExecutionRouter?.chainId !== 56 ||
+      market.verifiedExecutionRouter?.protocol !== "PancakeSwap V2" ||
+      market.verifiedExecutionRouter?.routerAddress?.toLowerCase() !==
+        "0x10ed43c718714eb63d5aa57b78b54704e256024e" ||
       !Number.isInteger(market.baseDecimals) ||
       !Number.isInteger(market.quoteDecimals) ||
       market.baseDecimals < 0 ||
