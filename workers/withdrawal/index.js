@@ -1406,8 +1406,20 @@ export default {
       const monitorUrl = env.LIVE_SPOT_MONITOR_URL;
       const monitorSecret = env.LIVE_SPOT_MONITOR_SECRET;
 
-      if (
-  typeof monitorUrl !== "string" ||
+      const monitorConfigStatus = {
+  urlPresent: typeof monitorUrl === "string" && monitorUrl.length > 0,
+  urlHttps: typeof monitorUrl === "string" && monitorUrl.startsWith("https://"),
+  secretPresent: typeof monitorSecret === "string" && monitorSecret.length > 0
+};
+
+if (
+  !monitorConfigStatus.urlPresent ||
+  !monitorConfigStatus.urlHttps ||
+  !monitorConfigStatus.secretPresent
+) {
+  console.error("LIVE Spot monitor configuration invalid:", monitorConfigStatus);
+  return;
+}
   !monitorUrl.startsWith("https://") ||
   typeof monitorSecret !== "string" ||
   !monitorSecret
