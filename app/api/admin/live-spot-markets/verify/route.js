@@ -35,6 +35,10 @@ const ERC20_ABI = [
 const V2_FACTORY_ABI = [
   "function getPair(address,address) view returns (address)",
 ];
+const V2_ROUTER_ABI = [
+  "function factory() view returns (address)",
+  "function WETH() view returns (address)",
+];
 
 const V2_PAIR_ABI = [
   "function token0() view returns (address)",
