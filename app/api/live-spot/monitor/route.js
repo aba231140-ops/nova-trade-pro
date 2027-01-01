@@ -1,7 +1,7 @@
 
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "@/lib/firebase-admin";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import {
   Contract,
   JsonRpcProvider,
