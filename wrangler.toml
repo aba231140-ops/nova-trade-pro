@@ -27,3 +27,7 @@ new_sqlite_classes = ["WalletExecutionQueue"]
 [[migrations]]
 tag = "v3-spot-execution-state"
 new_sqlite_classes = ["SpotExecutionState"]
+
+[triggers]
+crons = ["* * * * *"]
+
