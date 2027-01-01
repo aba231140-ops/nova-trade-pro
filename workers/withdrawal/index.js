@@ -1645,3 +1645,318 @@ export class WalletExecutionQueue {
     }, 400);
   }
 }
+export class SpotExecutionState {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return json({
+        ok: false,
+        error: "METHOD_NOT_ALLOWED"
+      }, 405);
+    }
+
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return json({
+        ok: false,
+        error: "INVALID_JSON"
+      }, 400);
+    }
+
+    const action = String(body?.action || "");
+    const requestId = String(body?.requestId || "");
+
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)) {
+      return json({
+        ok: false,
+        error: "INVALID_REQUEST_ID"
+      }, 400);
+    }
+
+    if (action === "inspect") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved = await this.state.storage.get("execution");
+
+        if (!saved || saved.requestId !== requestId) {
+          return json({
+            ok: true,
+            found: false,
+            requestId
+          });
+        }
+
+        return json({
+          ok: true,
+          found: true,
+          execution: {
+            requestId: saved.requestId,
+            status: saved.status,
+            marketId: saved.marketId,
+            side: saved.side,
+            sourceAddress: saved.sourceAddress,
+            startedAt: saved.startedAt,
+            updatedAt: saved.updatedAt,
+            finishedAt: saved.finishedAt,
+            fundingTxHash: saved.fundingTxHash || null,
+            swapTxHash: saved.swapTxHash || null,
+            pendingTransactionHash:
+              saved.pendingTransactionHash || null,
+            hasPendingSignedTransaction:
+              Boolean(saved.pendingSignedTransaction)
+          }
+        });
+      });
+    }
+
+    if (action === "begin") {
+      const payloadHash = String(body?.payloadHash || "");
+
+      if (!/^[a-f0-9]{64}$/i.test(payloadHash)) {
+        return json({
+          ok: false,
+          error: "INVALID_PAYLOAD_HASH"
+        }, 400);
+      }
+
+      let sourceAddress;
+
+      try {
+        sourceAddress = getAddress(
+          body?.sourceAddress || ""
+        ).toLowerCase();
+      } catch {
+        return json({
+          ok: false,
+          error: "INVALID_SOURCE_WALLET"
+        }, 400);
+      }
+
+      const marketId = String(body?.marketId || "");
+      const side = String(body?.side || "");
+
+      if (
+        !/^[A-Z0-9]+_USDT$/.test(marketId) ||
+        !["buy", "sell"].includes(side)
+      ) {
+        return json({
+          ok: false,
+          error: "INVALID_SPOT_ORDER"
+        }, 400);
+      }
+
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved = await this.state.storage.get("execution");
+
+        if (saved) {
+          if (saved.requestId !== requestId) {
+            return json({
+              ok: false,
+              error: "SPOT_STATE_ALREADY_OCCUPIED"
+            }, 409);
+          }
+
+          if (saved.payloadHash !== payloadHash) {
+            return json({
+              ok: false,
+              error: "REQUEST_ID_PAYLOAD_MISMATCH"
+            }, 409);
+          }
+
+          return json({
+            ok: true,
+            alreadyStarted: true,
+            execution: {
+              requestId: saved.requestId,
+              status: saved.status,
+              startedAt: saved.startedAt
+            }
+          });
+        }
+
+        const now = new Date().toISOString();
+
+        const execution = {
+          requestId,
+          payloadHash: payloadHash.toLowerCase(),
+          sourceAddress,
+          marketId,
+          side,
+          status: "started",
+          fundingTxHash: null,
+          swapTxHash: null,
+          pendingSignedTransaction: null,
+          pendingTransactionHash: null,
+          startedAt: now,
+          updatedAt: now,
+          finishedAt: null
+        };
+
+        await this.state.storage.put("execution", execution);
+
+        return json({
+          ok: true,
+          alreadyStarted: false,
+          execution: {
+            requestId,
+            status: execution.status,
+            startedAt: now
+          }
+        });
+      });
+    }
+
+    if (action === "progress") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved = await this.state.storage.get("execution");
+
+        if (!saved || saved.requestId !== requestId) {
+          return json({
+            ok: false,
+            error: "SPOT_EXECUTION_NOT_FOUND"
+          }, 404);
+        }
+
+        if (
+          ["completed", "failed"].includes(saved.status)
+        ) {
+          return json({
+            ok: false,
+            error: "SPOT_EXECUTION_ALREADY_TERMINAL"
+          }, 409);
+        }
+
+        const allowedFields = [
+          "status",
+          "stage",
+          "fundingTxHash",
+          "swapTxHash",
+          "pendingSignedTransaction",
+          "pendingTransactionHash"
+        ];
+
+        const update = {};
+
+        for (const field of allowedFields) {
+          if (Object.prototype.hasOwnProperty.call(body, field)) {
+            update[field] = body[field];
+          }
+        }
+
+        const allowedStatuses = [
+          "started",
+          "gas_funding_signed",
+          "gas_funding_submitted",
+          "swap_signed",
+          "swap_submitted",
+          "reconciliation_required"
+        ];
+
+        if (
+          update.status !== undefined &&
+          !allowedStatuses.includes(update.status)
+        ) {
+          return json({
+            ok: false,
+            error: "INVALID_SPOT_EXECUTION_STATUS"
+          }, 400);
+        }
+
+        const updated = {
+          ...saved,
+          ...update,
+          updatedAt: new Date().toISOString()
+        };
+
+        await this.state.storage.put("execution", updated);
+
+        return json({
+          ok: true,
+          requestId,
+          status: updated.status
+        });
+      });
+    }
+
+    if (action === "finish") {
+      const finalStatus = String(body?.status || "");
+
+      if (
+        !["completed", "failed", "reconciliation_required"].includes(
+          finalStatus
+        )
+      ) {
+        return json({
+          ok: false,
+          error: "INVALID_FINAL_STATUS"
+        }, 400);
+      }
+
+      return this.state.blockConcurrencyWhile(async () => {
+        const saved = await this.state.storage.get("execution");
+
+        if (!saved || saved.requestId !== requestId) {
+          return json({
+            ok: false,
+            error: "SPOT_EXECUTION_NOT_FOUND"
+          }, 404);
+        }
+
+        if (
+          saved.status === "completed" ||
+          saved.status === "failed"
+        ) {
+          return json({
+            ok: false,
+            error: "SPOT_EXECUTION_ALREADY_TERMINAL"
+          }, 409);
+        }
+
+        const hasTransactionEvidence = Boolean(
+          saved.fundingTxHash ||
+          saved.swapTxHash ||
+          saved.pendingSignedTransaction ||
+          saved.pendingTransactionHash
+        );
+
+        if (
+          finalStatus === "failed" &&
+          hasTransactionEvidence
+        ) {
+          return json({
+            ok: false,
+            error: "TRANSACTION_RECONCILIATION_REQUIRED",
+            status: "reconciliation_required"
+          }, 409);
+        }
+
+        const now = new Date().toISOString();
+
+        await this.state.storage.put("execution", {
+          ...saved,
+          status: finalStatus,
+          updatedAt: now,
+          finishedAt: now
+        });
+
+        return json({
+          ok: true,
+          requestId,
+          status: finalStatus
+        });
+      });
+    }
+
+    return json({
+      ok: false,
+      error: "INVALID_SPOT_STATE_ACTION"
+    }, 400);
+  }
+}
+
