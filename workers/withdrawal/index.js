@@ -2169,13 +2169,14 @@ swapTxHash: null,
         }
 
         const allowedFields = [
-          "status",
-          "stage",
-          "fundingTxHash",
-          "swapTxHash",
-          "pendingSignedTransaction",
-          "pendingTransactionHash"
-        ];
+  "status",
+  "stage",
+  "fundingTxHash",
+  "approvalTxHash",
+  "swapTxHash",
+  "pendingSignedTransaction",
+  "pendingTransactionHash"
+];
 
         const update = {};
 
