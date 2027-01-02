@@ -4,8 +4,9 @@ import {
   getAddress,
   Wallet,
   JsonRpcProvider,
-    formatEther,
+  formatEther,
   Interface,
+  Contract,
   keccak256
 } from "ethers";
 
