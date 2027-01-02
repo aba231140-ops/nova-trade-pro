@@ -2187,13 +2187,15 @@ swapTxHash: null,
         }
 
         const allowedStatuses = [
-          "started",
-          "gas_funding_signed",
-          "gas_funding_submitted",
-          "swap_signed",
-          "swap_submitted",
-          "reconciliation_required"
-        ];
+  "started",
+  "gas_funding_signed",
+  "gas_funding_submitted",
+  "approval_signed",
+  "approval_submitted",
+  "swap_signed",
+  "swap_submitted",
+  "reconciliation_required"
+];
 
         if (
           update.status !== undefined &&
