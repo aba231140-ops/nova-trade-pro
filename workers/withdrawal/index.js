@@ -200,6 +200,164 @@ async function verifySpotWallet(request, env) {
     }, 400);
   }
 }
+async function inspectSpotAllowance(request, env) {
+  if (!authenticate(request, env)) {
+    return json({
+      ok: false,
+      error: "UNAUTHORIZED"
+    }, 401);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({
+      ok: false,
+      error: "INVALID_JSON"
+    }, 400);
+  }
+
+  const addressIndex = body?.addressIndex;
+  const expectedAddress = body?.expectedAddress;
+  const tokenAddressInput = body?.tokenAddress;
+  const amountUnitsInput = body?.amountUnits;
+
+  if (
+    !Number.isSafeInteger(addressIndex) ||
+    addressIndex < 0 ||
+    addressIndex >= HARDENED
+  ) {
+    return json({
+      ok: false,
+      error: "ADDRESS_INDEX_INVALID"
+    }, 400);
+  }
+
+  if (
+    typeof expectedAddress !== "string" ||
+    !/^0x[a-fA-F0-9]{40}$/.test(expectedAddress)
+  ) {
+    return json({
+      ok: false,
+      error: "EXPECTED_ADDRESS_INVALID"
+    }, 400);
+  }
+
+  if (
+    typeof tokenAddressInput !== "string" ||
+    !/^0x[a-fA-F0-9]{40}$/.test(tokenAddressInput)
+  ) {
+    return json({
+      ok: false,
+      error: "TOKEN_ADDRESS_INVALID"
+    }, 400);
+  }
+
+  if (
+    typeof amountUnitsInput !== "string" ||
+    !/^[1-9]\d*$/.test(amountUnitsInput)
+  ) {
+    return json({
+      ok: false,
+      error: "AMOUNT_UNITS_INVALID"
+    }, 400);
+  }
+
+  if (!env.BNB_ACCOUNT_XPRV) {
+    return json({
+      ok: false,
+      error: "BNB_ACCOUNT_XPRV_NOT_CONFIGURED"
+    }, 503);
+  }
+
+  try {
+    const wallet = deriveWallet(
+      env.BNB_ACCOUNT_XPRV,
+      addressIndex
+    );
+
+    const walletAddress = getAddress(wallet.address);
+    const registeredAddress = getAddress(expectedAddress);
+
+    if (walletAddress !== registeredAddress) {
+      return json({
+        ok: false,
+        error: "WALLET_ADDRESS_MISMATCH"
+      }, 409);
+    }
+
+    const provider = await getProvider(env);
+
+    const tokenAddress = getAddress(tokenAddressInput);
+    const tokenCode = await provider.getCode(tokenAddress);
+    const routerCode = await provider.getCode(
+      SPOT_V2_ROUTER
+    );
+
+    if (!tokenCode || tokenCode === "0x") {
+      return json({
+        ok: false,
+        error: "TOKEN_CONTRACT_NOT_DEPLOYED"
+      }, 409);
+    }
+
+    if (!routerCode || routerCode === "0x") {
+      return json({
+        ok: false,
+        error: "SPOT_ROUTER_NOT_DEPLOYED"
+      }, 409);
+    }
+
+    const token = new Contract(
+      tokenAddress,
+      SPOT_ERC20_ABI,
+      provider
+    );
+
+    const [
+      tokenBalance,
+      allowance,
+      nativeBalance
+    ] = await Promise.all([
+      token.balanceOf(walletAddress),
+      token.allowance(
+        walletAddress,
+        SPOT_V2_ROUTER
+      ),
+      provider.getBalance(walletAddress)
+    ]);
+
+    const requiredUnits = BigInt(amountUnitsInput);
+
+    return json({
+      ok: true,
+      chainId: CHAIN_ID,
+      walletAddress,
+      tokenAddress,
+      routerAddress: SPOT_V2_ROUTER,
+      tokenBalanceUnits: tokenBalance.toString(),
+      allowanceUnits: allowance.toString(),
+      requiredUnits: requiredUnits.toString(),
+      sufficientBalance: tokenBalance >= requiredUnits,
+      sufficientAllowance: allowance >= requiredUnits,
+      nativeBalanceWei: nativeBalance.toString(),
+      nativeBalance: formatEther(nativeBalance),
+      readOnly: true,
+      approvalRequired: allowance < requiredUnits,
+      transactionsBroadcast: false
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      error: String(
+        error?.message ||
+        "SPOT_ALLOWANCE_INSPECTION_FAILED"
+      ).slice(0, 160)
+    }, 502);
+  }
+}
 
 function expectedCommission(amount) {
   const proportional = amount / 100n;
