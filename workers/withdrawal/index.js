@@ -2258,11 +2258,12 @@ swapTxHash: null,
         }
 
         const hasTransactionEvidence = Boolean(
-          saved.fundingTxHash ||
-          saved.swapTxHash ||
-          saved.pendingSignedTransaction ||
-          saved.pendingTransactionHash
-        );
+  saved.fundingTxHash ||
+  saved.approvalTxHash ||
+  saved.swapTxHash ||
+  saved.pendingSignedTransaction ||
+  saved.pendingTransactionHash
+);
 
         if (
           finalStatus === "failed" &&
