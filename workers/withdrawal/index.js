@@ -2039,7 +2039,8 @@ export class SpotExecutionState {
             updatedAt: saved.updatedAt,
             finishedAt: saved.finishedAt,
             fundingTxHash: saved.fundingTxHash || null,
-            swapTxHash: saved.swapTxHash || null,
+approvalTxHash: saved.approvalTxHash || null,
+swapTxHash: saved.swapTxHash || null,
             pendingTransactionHash:
               saved.pendingTransactionHash || null,
             hasPendingSignedTransaction:
