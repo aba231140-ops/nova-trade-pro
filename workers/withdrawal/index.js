@@ -12,6 +12,14 @@ import {
 
 const HARDENED = 0x80000000;
 const CHAIN_ID = 56;
+const SPOT_V2_ROUTER = getAddress(
+  "0x10ED43C718714eb63d5aA57B78B54704E256024E"
+);
+
+const SPOT_ERC20_ABI = [
+  "function balanceOf(address account) view returns (uint256)",
+  "function allowance(address owner, address spender) view returns (uint256)"
+];
 
 const TREASURY_ADDRESS = getAddress(
   "0x0980B4d5b7C5a964645fd95644195566e18696bF"
