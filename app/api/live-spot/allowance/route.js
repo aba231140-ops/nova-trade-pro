@@ -269,25 +269,46 @@ export async function POST(request) {
       amountUnits: amountUnits.toString(),
     });
 
-    if (
-      !sameAddress(
-        inspection.walletAddress,
-        expectedAddress
-      ) ||
-      !sameAddress(
-        inspection.routerAddress,
-        ROUTER_ADDRESS
-      ) ||
-      !sameAddress(
-        inspection.tokenAddress,
-        inputTokenAddress
-      )
-    ) {
-      return jsonError(
-        "Les informations retournées par le Worker ne correspondent pas au portefeuille ou au routeur attendu.",
-        409
-      );
-    }
+    
+if (
+  inspection.chainId !== 56 ||
+  inspection.readOnly !== true ||
+  inspection.transactionsBroadcast !== false ||
+  !sameAddress(
+    inspection.walletAddress,
+    expectedAddress
+  ) ||
+  !sameAddress(
+    inspection.routerAddress,
+    ROUTER_ADDRESS
+  ) ||
+  !sameAddress(
+    inspection.tokenAddress,
+    inputTokenAddress
+  ) ||
+  inspection.requiredUnits !== amountUnits.toString() ||
+  typeof inspection.tokenBalanceUnits !== "string" ||
+  !/^\d+$/.test(inspection.tokenBalanceUnits) ||
+  typeof inspection.allowanceUnits !== "string" ||
+  !/^\d+$/.test(inspection.allowanceUnits) ||
+  typeof inspection.nativeBalanceWei !== "string" ||
+  !/^\d+$/.test(inspection.nativeBalanceWei) ||
+  typeof inspection.sufficientBalance !== "boolean" ||
+  typeof inspection.sufficientAllowance !== "boolean" ||
+  typeof inspection.approvalRequired !== "boolean" ||
+  inspection.sufficientBalance !==
+    (BigInt(inspection.tokenBalanceUnits) >= amountUnits) ||
+  inspection.sufficientAllowance !==
+    (BigInt(inspection.allowanceUnits) >= amountUnits) ||
+  inspection.approvalRequired !==
+    (BigInt(inspection.allowanceUnits) < amountUnits)
+) {
+  return jsonError(
+    "Les données de solde ou d'autorisation retournées par le Worker sont incohérentes.",
+    409
+  );
+}
+
 
     return Response.json({
       success: true,
