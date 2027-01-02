@@ -1121,6 +1121,12 @@ export default {
     ) {
       return verifySpotWallet(request, env);
     }
+    if (
+  request.method === "POST" &&
+  url.pathname === "/v1/spot/allowance/inspect"
+) {
+  return inspectSpotAllowance(request, env);
+    }
 
     if (
       request.method === "POST" &&
